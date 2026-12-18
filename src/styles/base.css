@@ -1,0 +1,78 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink-1);
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  font-weight: var(--fw-regular);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  /* no browser flash on tap: every control has its own pressed state (app.css, the end) */
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+/* a light neutral ring: the brand blue is too dark on graphite to show focus clearly */
+:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: 2px;
+}
+
+/* the ring follows the element's corners. Controls drawn without a radius of their own (a nav
+   item whose pill is a separate thumb, a link, a column header) get a soft one for the ring, so no
+   ring is square. Zero specificity: any radius a component sets wins */
+:where(a, button, [role='button'], [tabindex], summary):focus-visible {
+  border-radius: var(--r-sm);
+}
+
+/* a link in running text: a smaller curve, it is only a line high */
+:where(p a, li a, .card__link):focus-visible {
+  border-radius: var(--r-xs);
+}
+
+::selection {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+
+/* numbers that change in place never jump */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* the hidden attribute always wins over component display rules */
+[hidden] {
+  display: none !important;
+}

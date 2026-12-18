@@ -1,0 +1,4092 @@
+/* The app's layout and its own pieces. Shared components live in src/styles; the look follows the style board. */
+
+.app {
+  --header: 56px;
+  --top: calc(var(--edge) + var(--header) + var(--s-3)); /* first row of map overlays */
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* MapLibre's own stylesheet makes its container relative: ours must stay pinned to the screen */
+.app__map,
+.app__map.maplibregl-map {
+  position: absolute;
+  inset: 0;
+}
+
+.app__sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.anchor {
+  position: relative;
+}
+
+/* reduce motion: the setting (it starts from the system's choice and can be changed either way).
+   Every transition and animation ends at once, the ones with their own timing included */
+.reduce-motion {
+  --dur-1: 0ms;
+  --dur-2: 0ms;
+  --dur-3: 0ms;
+  --dur-spring: 0ms;
+}
+
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+  animation-duration: 1ms !important;
+  animation-delay: 0ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+.reduce-motion .dot--live::after {
+  animation: none;
+}
+
+/* ================= header ================= */
+
+/* 56 tall, 8 inset: its corner is the 40 px controls' corner (20) + 8 */
+.header {
+  position: absolute;
+  top: var(--edge);
+  left: var(--edge);
+  right: var(--edge);
+  /* over the notices: the search's and the menus' lists drop over them */
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  height: var(--header);
+  padding: 0 8px 0 var(--s-4);
+  border-radius: calc(var(--r-md) + 8px);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: var(--s-6);
+  color: var(--ink-1);
+  text-decoration: none;
+}
+
+.brand__mark {
+  width: 26px;
+  height: 26px;
+  flex: none;
+}
+
+.brand__word {
+  font-size: 17px;
+  font-weight: var(--fw-semi);
+  letter-spacing: -0.015em;
+}
+
+/* sections: the current one sits on a soft pill that slides between items */
+.nav {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.nav__thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  border-radius: var(--r-md);
+  background: var(--selected);
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    width var(--dur-spring) var(--ease-spring),
+    opacity var(--dur-2) var(--ease-out);
+}
+
+.nav__item {
+  /* the same corners as the pill under it, so the focus ring sits around the pill */
+  border-radius: var(--r-md);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: var(--h-md);
+  padding: 0 14px;
+  font-size: var(--fs-body);
+  font-weight: var(--fw-medium);
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color var(--dur-2) var(--ease-out);
+}
+
+.nav__item:hover,
+.nav__item[aria-current='page'] {
+  color: var(--ink-1);
+}
+
+.nav__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 7px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--alert-soft);
+  color: var(--alert);
+  font-size: 11px;
+  font-weight: var(--fw-semi);
+}
+
+.header__end {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+
+/* ================= search ================= */
+
+.search {
+  position: relative;
+}
+
+.search__field {
+  width: 300px;
+  background: var(--fill);
+  cursor: text;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    width var(--dur-spring) var(--ease-spring-soft);
+}
+
+.search__field:hover {
+  background: var(--hover);
+}
+
+.search[data-open] .search__field {
+  width: 360px;
+  background: var(--press);
+  color: var(--ink-2);
+}
+
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink-1);
+  font-size: var(--fs-body);
+}
+
+.search__input::placeholder {
+  color: var(--ink-3);
+}
+
+.search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* the field shows its own focus: a brighter fill, no outline ring */
+.search__field:has(:focus-visible) {
+  outline: none;
+}
+
+.search__drop {
+  top: calc(var(--h-md) + 12px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  width: 400px;
+  max-height: min(70vh, 520px);
+  overflow: hidden;
+  border-radius: calc(var(--r-sm) + 6px);
+  transform-origin: top right;
+}
+
+/* no scroll bar (it showed up for a moment while the list grew, and looked like a glitch): the
+   edges fade where there is more, as in the side panel */
+.search__list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  transition:
+    --fade-top var(--dur-2) var(--ease-out),
+    --fade-bottom var(--dur-2) var(--ease-out);
+}
+
+.search__list::-webkit-scrollbar {
+  display: none;
+}
+
+.search__list.has-above {
+  --fade-top: 24px;
+}
+
+.search__list.has-more {
+  --fade-bottom: 48px;
+}
+
+.search__hint,
+.search__empty {
+  margin: 0;
+  padding: 10px 10px 8px;
+}
+
+.search__empty {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.search__group + .search__group {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.search__title {
+  padding: 8px 10px 4px;
+  font-size: 11px;
+}
+
+.search__row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+
+.search__row[aria-selected='true'] {
+  background: var(--hover);
+}
+
+.search__icon {
+  color: var(--ink-3);
+}
+
+.search__icon--plane {
+  fill: currentColor;
+  stroke: none;
+}
+
+.search__main {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search__meta {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+.search__enter {
+  grid-column: 4;
+  color: var(--ink-3);
+}
+
+/* ================= menus inside popovers: settings, layers, filters ================= */
+
+/* 6 inset, so the popover's corner is the rows' corner + 6 */
+.menu {
+  padding: 6px;
+  border-radius: calc(var(--r-sm) + 6px);
+}
+
+.menu .hairline {
+  margin: 6px 10px;
+}
+
+.menu__section {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px 10px;
+}
+
+.menu__head {
+  font-size: 11px;
+}
+
+/* a heading over switch rows, lined up with their text */
+.menu__head--rows {
+  padding: 8px 10px 0;
+}
+
+.menu__note {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.menu__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: var(--s-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-body);
+  color: var(--ink-1);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+
+.menu__row:hover {
+  background: var(--hover);
+}
+
+.menu__row .icon {
+  color: var(--ink-4);
+}
+
+.menu__row--static {
+  grid-template-columns: 1fr auto;
+}
+
+label.menu__row--static {
+  cursor: pointer;
+}
+
+div.menu__row--static:hover {
+  background: none;
+}
+
+.menu__val {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.menu__sub {
+  display: block;
+  margin-top: -2px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+
+.menu .segmented {
+  justify-self: start;
+}
+
+.menu__section .segmented {
+  display: grid;
+  width: 100%;
+}
+
+.settings {
+  top: calc(var(--h-md) + 12px);
+  right: 0;
+  width: 300px;
+  transform-origin: top right;
+}
+
+.keys {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.keys > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+
+.keys dt {
+  display: flex;
+  gap: 3px;
+}
+
+.keys dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* ================= filters ================= */
+
+.filters {
+  position: absolute;
+  top: var(--top);
+  left: var(--edge);
+  right: calc(var(--edge) + 360px + var(--s-3));
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  pointer-events: none;
+}
+
+.filters > * {
+  pointer-events: auto;
+}
+
+.filters__n {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-right: -4px;
+  padding: 0 5px;
+  border-radius: var(--r-xs);
+  background: var(--selected);
+  color: var(--ink-1);
+  font-size: 11px;
+}
+
+.chip--applied {
+  color: var(--ink-1);
+  animation: chip-in var(--dur-3) var(--ease-out);
+}
+
+@keyframes chip-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+.chip__open {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  max-width: 260px;
+  overflow: hidden;
+  font-size: inherit;
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.filters__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 3px 0 12px;
+  height: var(--h-sm);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--glass);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+}
+
+/* a small button inside the chip, its corners following the chip's */
+.filters__count .btn {
+  height: calc(var(--h-sm) - 8px);
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: calc(var(--r-sm) - 3px);
+}
+
+.filters__count > span {
+  color: var(--ink-1);
+}
+
+.fpop {
+  /* under the button, whatever its height (taller on a phone) */
+  top: calc(100% + var(--s-2));
+  left: 0;
+  width: 320px;
+  overflow: hidden;
+}
+
+.fpop__pages {
+  position: relative;
+}
+
+/* a filter page: back, title, reset; then the control */
+.fpage__head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--s-1);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+
+.fpage__title {
+  font-size: var(--fs-body);
+  font-weight: var(--fw-semi);
+}
+
+.fpage__reset {
+  color: var(--ink-3);
+}
+
+.fpage__body {
+  padding: var(--s-4) 10px 8px;
+}
+
+.fpage__search {
+  display: flex;
+  width: calc(100% - 8px);
+  height: var(--h-sm);
+  margin: 8px 4px 4px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+  cursor: text;
+}
+
+.fpage__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font-size: var(--fs-sm);
+}
+
+.fpage__search:has(:focus-visible) {
+  background: var(--hover);
+}
+
+.fpage__list {
+  display: grid;
+  padding-top: 4px;
+}
+
+.fpage__list--scroll {
+  max-height: 280px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.fpage__empty {
+  margin: 0;
+  padding: 10px;
+}
+
+.pick {
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-body);
+  text-align: left;
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+
+.pick:hover {
+  background: var(--hover);
+}
+
+.pick__mark {
+  width: 18px;
+  height: 18px;
+  fill: var(--ink-2);
+}
+
+.pick__code {
+  min-width: 34px;
+  font-size: var(--fs-sm);
+}
+
+.pick__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-1);
+}
+
+.pick__code + .pick__name {
+  color: var(--ink-2);
+}
+
+.pick__n {
+  font-size: var(--fs-sm);
+  color: var(--ink-3);
+}
+
+.check {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  box-shadow: inset 0 0 0 1.5px var(--ink-4);
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+}
+
+.check[data-on] {
+  background: var(--ink-1);
+  box-shadow: none;
+  color: var(--bg);
+}
+
+.check .icon {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2;
+}
+
+.altpage__range {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: var(--s-4);
+}
+
+.altpage__hist {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+
+.altpage__hist rect {
+  transition: fill-opacity var(--dur-2) var(--ease-out);
+}
+
+.altpage__ticks {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+/* ================= status strip, bottom-left ================= */
+
+.statusbar {
+  position: absolute;
+  left: var(--edge);
+  bottom: var(--edge);
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  height: var(--h-md);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+}
+
+.statusbar__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.statusbar__live .dot {
+  margin-right: 2px;
+}
+
+.dot--delayed {
+  color: var(--ink-3);
+}
+
+.statusbar__dim {
+  color: var(--ink-3);
+}
+
+.statusbar__sep {
+  width: 1px;
+  height: 16px;
+  background: var(--line-strong);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  white-space: nowrap;
+}
+
+.legend__ramp {
+  display: flex;
+  gap: 2px;
+}
+
+.legend__ramp i {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.legend__ramp i:nth-child(1) { background: var(--alt-0); }
+.legend__ramp i:nth-child(2) { background: var(--alt-1); }
+.legend__ramp i:nth-child(3) { background: var(--alt-2); }
+.legend__ramp i:nth-child(4) { background: var(--alt-3); }
+.legend__ramp i:nth-child(5) { background: var(--alt-4); }
+
+/* MapLibre's attribution sits above the status strip, out of its way */
+.app .maplibregl-ctrl-bottom-right {
+  bottom: calc(var(--edge) + var(--h-md) + 6px);
+  right: calc(var(--edge) - 10px);
+}
+
+/* ================= map controls, bottom-right ================= */
+
+.mapctrl {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--edge);
+  z-index: 15;
+}
+
+.viewtoggle {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.layerpop {
+  bottom: calc(var(--h-md) + 8px);
+  right: 0;
+  width: 280px;
+  transform-origin: bottom right;
+}
+
+/* ================= side panel: the selected flight or airport ================= */
+
+.side {
+  position: absolute;
+  transform-origin: right center;
+  top: var(--top);
+  right: var(--edge);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  /* stops above the control bar */
+  max-height: calc(100% - var(--top) - var(--edge) - var(--h-md) - var(--s-3));
+  overflow: hidden;
+}
+
+/* the fades are lengths that can be animated, so they ease in and out with the scroll */
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* the card as it was, while the panel closes or swaps to another card (see Panel) */
+.side__ghost {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* the sheet's handle: a phone's only */
+.side__grip {
+  display: none;
+}
+
+.side__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  --fade-top: 0px;
+  --fade-bottom: 0px;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+  transition:
+    --fade-top var(--dur-2) var(--ease-out),
+    --fade-bottom var(--dur-2) var(--ease-out);
+}
+
+.side__scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.side__scroll.has-above {
+  --fade-top: 28px;
+}
+
+.side__scroll.has-more {
+  --fade-bottom: 64px;
+}
+
+/* a thin thumb inside the panel's edge, shown only while scrolling */
+.side__bar {
+  position: absolute;
+  top: 14px;
+  right: 4px;
+  bottom: 14px;
+  width: 3px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-3) var(--ease-out);
+}
+
+.side__bar.is-on {
+  opacity: 1;
+  transition-duration: var(--dur-1, 80ms);
+}
+
+.side__thumb {
+  width: 100%;
+  border-radius: 2px;
+  background: rgba(236, 237, 235, 0.28);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--pad);
+}
+
+.card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin: -4px -8px -4px 0;
+}
+
+.card__tools {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+
+/* following: the button stays lit in the highlight colour, the one the selected aircraft wears */
+.card__follow[aria-pressed='true'] {
+  color: var(--highlight);
+  background: var(--selected);
+}
+
+.card__title {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: var(--fw-semi);
+}
+
+.card__head .label {
+  margin-top: 2px;
+}
+
+.card__note {
+  margin: 0;
+}
+
+.card__alert {
+  color: var(--alert);
+}
+
+.card__muted {
+  color: var(--ink-3);
+}
+
+.card__place {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card__pair {
+  display: grid;
+  gap: 8px;
+}
+
+/* a quieter second value after the main one: "G-YMMR  United Kingdom" */
+.card__after {
+  margin-left: 8px;
+  font-family: var(--font);
+  letter-spacing: 0;
+}
+
+/* a block of rows with a small heading; the rows' own padding is pulled in so the gaps between
+   blocks read the same as everywhere else in the card */
+.card__group {
+  display: grid;
+  gap: 2px;
+}
+
+.card__group .rows {
+  margin: 0 0 -9px;
+}
+
+.card__group > .rows:first-child {
+  margin-top: -9px;
+}
+
+.card__sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semi);
+  color: var(--ink-2);
+}
+
+.card__sec-end {
+  margin-left: auto;
+  font-weight: var(--fw-regular);
+  color: var(--ink-3);
+}
+
+/* emergency: the only red block in the interface */
+.card__emergency {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: var(--alert-soft);
+  box-shadow: inset 0 0 0 1px rgba(237, 74, 73, 0.32);
+}
+
+.card__emergency > div {
+  display: grid;
+  gap: 1px;
+}
+
+.card__emergency strong {
+  color: var(--alert);
+  font-weight: var(--fw-semi);
+}
+
+.card__emergency span {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.card__emergency-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 4px rgba(237, 74, 73, 0.18);
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(237, 74, 73, 0.06);
+  }
+}
+
+/* the aircraft's photo; the credit sits on it, small, over a soft shade */
+.photo {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--fill);
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  scale: 1.06;
+  filter: blur(6px);
+}
+
+/* the picture comes into focus as it arrives: from a little larger and soft to sharp, slower than
+   it fades in, so it reads as one settling movement */
+.photo img.is-ready {
+  opacity: 1;
+  scale: 1;
+  filter: none;
+  transition:
+    opacity 360ms var(--ease-out),
+    filter 500ms var(--ease-out),
+    scale 900ms var(--ease-out);
+}
+
+/* while the picture is on its way, a soft light passes over its place */
+.photo:not(:has(img.is-ready))::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.05) 50%, transparent 70%) 0 0 / 250% 100%;
+  animation: photo-wait 1.6s var(--ease-out) infinite;
+}
+
+@keyframes photo-wait {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -150% 0;
+  }
+}
+
+.reduce-motion .photo:not(:has(img.is-ready))::before {
+  animation: none;
+}
+
+.photo figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 18px 10px 6px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55));
+  font-size: 10.5px;
+  text-align: right;
+}
+
+.photo figcaption a {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.photo figcaption a:hover {
+  color: #fff;
+}
+
+/* flight category: VFR in the lime, marginal in blue, instrument conditions in the alert red */
+.wx {
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  font-size: 10.5px;
+  font-weight: var(--fw-semi);
+  letter-spacing: 0.04em;
+}
+
+.wx--vfr {
+  background: rgba(216, 240, 95, 0.14);
+  color: var(--highlight);
+}
+
+.wx--mvfr {
+  background: rgba(75, 66, 240, 0.22);
+  color: #c9c6ff;
+}
+
+.wx--ifr,
+.wx--lifr {
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+
+.metar {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: var(--r-xs);
+  background: var(--fill);
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-3);
+  word-break: break-word;
+}
+
+.hero {
+  padding: 18px 16px 14px;
+  border-radius: var(--r-sm);
+  background: var(--hero-grad);
+  box-shadow: inset 0 0 0 1px rgba(110, 120, 255, 0.14);
+}
+
+.hero .label {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.route__ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.route__code {
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-light);
+  letter-spacing: -0.01em;
+  line-height: 1;
+}
+
+.progress {
+  position: relative;
+  height: 16px;
+  margin: 10px 0 6px;
+}
+
+.progress__track,
+.progress__fill {
+  position: absolute;
+  top: 50%;
+  height: 1px;
+}
+
+.progress__track {
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.32) 0 1.5px, transparent 1.5px 6px);
+}
+
+/* flown part: a lime line that brightens towards the aircraft */
+.progress__fill {
+  left: 0;
+  width: calc(var(--p) * 100%);
+  height: 2px;
+  margin-top: -0.5px;
+  border-radius: 1px;
+  background: linear-gradient(90deg, rgba(216, 240, 95, 0.15), var(--highlight));
+}
+
+.progress__plane {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--p) * 100%);
+  width: 18px;
+  height: 18px;
+  margin: -9px 0 0 -7px;
+  fill: var(--highlight);
+  transform: rotate(90deg);
+}
+
+.route__meta {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.route__meta > :last-child {
+  text-align: right;
+}
+
+/* an end of the route opens its airport: plain text until the pointer is on it (the reset has no
+   weight, so the code keeps its own size) */
+:where(.route__link) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.route__link {
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+.route__link:hover,
+.route__link:focus-visible {
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+}
+
+.route__link:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.route__left {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/* hairline dividers keep the three figures apart without boxing them */
+.figures > * + * {
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line-strong);
+}
+
+.figures > * {
+  padding-right: var(--s-2);
+}
+
+.figures .label {
+  margin-bottom: 4px;
+}
+
+.figures--sm {
+  margin-top: 6px;
+}
+
+.figures--sm .value {
+  font-size: 18px;
+}
+
+/* ================= inner pages ================= */
+
+/* the map itself: the ring inside its edge, not around the whole screen */
+.maplibregl-canvas:focus-visible {
+  outline-offset: -2px;
+}
+
+/* a page and the card take the focus when they open (for the keyboard's next Tab), without a
+   ring around the whole of them */
+.page:focus,
+.side:focus {
+  outline: none;
+}
+
+/* the wrapper that plays a page's entrance: no box of its own */
+.page-entrance {
+  display: contents;
+}
+
+/* a page whose code is still on its way: the page's ground at once, words only if it takes a while */
+.page-wait {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+}
+
+.page-wait .label {
+  animation: page-wait-in var(--dur-3) var(--ease-out) 400ms both;
+}
+
+@keyframes page-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  overflow: auto;
+  /* never sideways: whatever is wider scrolls inside itself */
+  overflow-x: hidden;
+  padding: 0 var(--edge) 80px;
+  background: var(--bg);
+}
+
+/* a band of page colour behind the floating header: rows scrolled up disappear under it instead
+   of showing in the gaps around the header */
+.page::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: calc(var(--edge) + var(--header));
+  background: var(--bg);
+  pointer-events: none;
+}
+
+/* the top space is the inner block's, not the scroller's: sticky offsets then count from the
+   viewport top */
+.page__inner {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: calc(var(--top) + 40px);
+}
+
+.page__title {
+  margin: 0 0 12px;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-light);
+  letter-spacing: -0.01em;
+}
+
+.page__lead {
+  max-width: 560px;
+  margin: 0 0 32px;
+  font-size: var(--fs-md);
+  color: var(--ink-2);
+}
+
+.page__list {
+  display: grid;
+  gap: 0;
+  margin: 0 0 40px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.page__list li {
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+.page__back {
+  text-decoration: none;
+}
+
+/* the map's own furniture stays out of the way while a page covers it */
+.app[data-page]:not([data-page='map']) .app__chrome {
+  visibility: hidden;
+}
+
+/* ================= Flights ================= */
+
+.page--wide .page__inner {
+  max-width: 1180px;
+}
+
+.page__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-4);
+}
+
+.page__head .page__title {
+  margin-bottom: 6px;
+}
+
+.page__sub {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.page__search {
+  flex: none;
+  width: min(320px, 100%);
+}
+
+/* search and filters: pinned under the header while the page scrolls */
+.page__bar {
+  --bar: 56px;
+  position: sticky;
+  top: calc(var(--edge) + var(--header));
+  z-index: 4;
+  display: flex;
+  /* top-aligned: when the chips wrap to a second line the search stays level with the first */
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-height: var(--bar);
+  padding: var(--s-2) 0;
+  background: var(--bg);
+}
+
+.page__bar .filters--inline {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* back to the top: a floating control at the bottom right, once the table has scrolled away */
+.page__top {
+  position: fixed;
+  /* beside the content column, clear of the page's scrollbar; on a narrow window, inside it */
+  right: max(calc(var(--edge) + 16px), calc((100vw - 1180px) / 2 - 64px));
+  bottom: calc(var(--edge) + 16px);
+  z-index: 5;
+  background: var(--pop);
+  -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out),
+    background-color var(--dur-1) var(--ease-out);
+}
+
+.page__top[data-on] {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+.ftable__wait {
+  padding: var(--s-6) var(--s-3) 0;
+  color: var(--ink-3);
+}
+
+/* the filters bar in a page's flow: same chips and popovers, no floating */
+.filters--inline {
+  position: relative;
+  inset: auto;
+  z-index: 5;
+  margin-bottom: var(--s-3);
+  pointer-events: auto;
+}
+
+.ftable {
+  --cols: minmax(160px, 1.7fr) 72px minmax(96px, 1fr) 104px 92px 120px 84px 64px;
+  position: relative;
+}
+
+/* the column heads stay in view under the floating header */
+.ftable__head {
+  position: sticky;
+  /* under the pinned bar */
+  top: calc(var(--edge) + var(--header) + var(--bar-h, 56px));
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--s-3);
+  padding: 0 var(--s-3);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+
+.ftable__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out);
+}
+
+.ftable__sort--num {
+  justify-content: flex-end;
+}
+
+.ftable__sort:hover,
+.ftable__sort[data-on] {
+  color: var(--ink);
+}
+
+/* every column shows its arrow, faint until sorted by it: the heads line up with the values the
+   same way whichever column is sorted */
+.ftable__dir {
+  opacity: 0.3;
+  transition:
+    opacity var(--dur-1) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.ftable__sort:hover .ftable__dir {
+  opacity: 0.6;
+}
+
+.ftable__sort[data-on] .ftable__dir {
+  opacity: 1;
+}
+
+.ftable__dir--up {
+  transform: rotate(180deg);
+}
+
+.ftable__body {
+  position: relative;
+}
+
+.ftable__row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--s-3);
+  align-items: center;
+  height: 48px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+
+.ftable__row:hover {
+  background: var(--hover);
+  border-radius: var(--r-sm);
+}
+
+.ftable__row:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+
+.ftable__row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ftable__flight {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.ftable__flight .code {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.ftable__flight .ftable__muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ftable__muted {
+  color: var(--ink-3);
+}
+
+/* the head's arrow sits after the label in every column: number cells keep its width free, so the
+   numbers end right under the label and its unit */
+.ftable__num {
+  padding-right: calc(var(--icon-sm) + 2px);
+  text-align: right;
+}
+
+.ftable__hunit {
+  margin-left: 4px;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.ftable__vs {
+  margin-right: 2px;
+  vertical-align: -3px;
+  color: var(--ink-2);
+}
+
+.ftable__vs--down {
+  transform: rotate(180deg);
+}
+
+.ftable__red {
+  color: var(--alert);
+}
+
+.ftable__alarm {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--alert);
+}
+
+.ftable__empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-3);
+  padding: var(--s-6) var(--s-3);
+  color: var(--ink-2);
+}
+
+.ftable__empty p {
+  margin: 0;
+}
+
+/* ================= Airport ================= */
+
+.apage__wait {
+  padding-top: 24px;
+}
+
+.apage__head {
+  margin-bottom: var(--s-5);
+}
+
+.apage__codes {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 8px;
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+
+.apage__icao {
+  color: var(--ink-3);
+}
+
+.apage__place {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.apage__actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: 6px;
+}
+
+.apage__actions .btn {
+  text-decoration: none;
+}
+
+/* five figures in a row between hairlines: the airport at a glance */
+.apage__figures {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  margin-bottom: var(--s-5);
+  padding: var(--s-4) 0;
+  border-block: 1px solid var(--line);
+}
+
+/* under the board: the scope, the runways and the weather side by side, all one height; what
+   does not fit scrolls inside its panel, as in the card on the map */
+.apage__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-auto-rows: 488px;
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+.apanel {
+  display: grid;
+  /* one column the panel's width: a wide row inside (a long switch) scrolls, it never widens the panel */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-4);
+  min-width: 0;
+  padding: var(--pad);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+.apanel--fill {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* the scroller reaches the panel's edges, so the content fades out at the edge itself */
+.apanel--flush {
+  padding: 0;
+}
+
+.apanel__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--pad);
+}
+
+.scrollbox {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* ---------- board ---------- */
+
+.board__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.board__n {
+  color: var(--ink-3);
+}
+
+.board__note {
+  margin: 0;
+  cursor: help;
+}
+
+.board__table {
+  margin: 0 calc(var(--s-3) * -1);
+}
+
+.board__row {
+  /* words on the left, then everything right-aligned: a left-aligned column never sits flush
+     against a right-aligned one */
+  --cols: minmax(140px, 1.6fr) 64px minmax(120px, 1.4fr) 104px 96px 96px 136px;
+  display: grid;
+  grid-template-columns: var(--cols);
+  gap: var(--s-3);
+  align-items: center;
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--s-3);
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--fs-body);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+
+.board__row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the same heads as the Flights table: small, quiet, a unit beside the label */
+.board__row--head {
+  height: 40px;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  cursor: default;
+}
+
+button.board__row:hover {
+  background: var(--hover);
+  border-radius: var(--r-sm);
+}
+
+button.board__row:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: -2px;
+  border-radius: var(--r-sm);
+}
+
+.board__flight,
+.board__place {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.board__flight .code,
+.board__place .code {
+  flex: none;
+}
+
+.board__muted {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-3);
+}
+
+.board__num {
+  text-align: right;
+}
+
+/* every head shows its arrow: the numbers end under the label, clear of it, as in Flights */
+.board__row:not(.board__row--head) .board__num {
+  padding-right: calc(var(--icon-sm) + 2px);
+}
+
+.board__status {
+  color: var(--ink-2);
+}
+
+/* the flights that matter this minute read brighter */
+.board__row[data-phase='final'] .board__status,
+.board__row[data-phase='landed'] .board__status,
+.board__row[data-phase='taxiing'] .board__status {
+  color: var(--ink-1);
+}
+
+.board__time {
+  color: var(--ink-2);
+}
+
+.board__more {
+  justify-self: start;
+}
+
+.board__empty {
+  margin: 0;
+  padding: var(--s-6) var(--s-3);
+  line-height: 1.5;
+}
+
+/* ---------- scope ---------- */
+
+.scope {
+  display: block;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  margin: var(--s-3) 0;
+  overflow: visible;
+}
+
+.scope__disk {
+  stroke: var(--line-strong);
+  stroke-width: 0.6;
+}
+
+.scope__tick {
+  stroke: var(--ink-4);
+  stroke-width: 0.5;
+}
+
+.scope__tick--major {
+  stroke: var(--ink-3);
+  stroke-width: 0.7;
+}
+
+.scope__card {
+  font-size: 6px;
+  font-weight: var(--fw-semi);
+  fill: var(--ink-3);
+}
+
+.scope__card--n {
+  fill: var(--ink-1);
+}
+
+.scope__ring {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 0.5;
+  stroke-dasharray: 1 2;
+}
+
+.scope__axis {
+  stroke: var(--line);
+  stroke-width: 0.5;
+}
+
+.scope__range {
+  font-size: 5px;
+  fill: var(--ink-4);
+}
+
+.scope__runway {
+  stroke: var(--ink-1);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.scope__ac {
+  cursor: pointer;
+  transition: transform 1s linear;
+}
+
+.scope__ac path {
+  fill: var(--ink-4);
+  transition: fill var(--dur-1) var(--ease-out);
+}
+
+.scope__hit {
+  fill: transparent;
+}
+
+.scope__ac--arr path {
+  fill: var(--primary);
+}
+
+.scope__ac--dep path {
+  fill: var(--highlight);
+}
+
+.scope__ac.is-on path {
+  fill: var(--ink-1);
+}
+
+.scope__tip {
+  pointer-events: none;
+}
+
+.scope__tip rect {
+  fill: var(--pop);
+  stroke: var(--line-strong);
+  stroke-width: 0.5;
+}
+
+.scope__tip text {
+  font-size: 6.5px;
+  font-weight: var(--fw-semi);
+  fill: var(--ink-1);
+}
+
+.scope__tip .scope__tip-sub {
+  font-size: 5px;
+  font-weight: var(--fw-regular);
+  fill: var(--ink-2);
+}
+
+.scope__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px var(--s-4);
+  margin: 0;
+}
+
+.scope__key::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 1px;
+}
+
+.scope__key--arr::before {
+  background: var(--primary);
+}
+
+.scope__key--dep::before {
+  background: var(--highlight);
+}
+
+.scope__key--other::before {
+  background: var(--ink-4);
+}
+
+/* ---------- runways, under the weather ---------- */
+
+/* the runways in use among the figures: one heading after another, wrapping whole */
+.rwyuse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 2px;
+}
+
+.rwyuse__heading {
+  white-space: nowrap;
+}
+
+.value .rwyuse__sides {
+  margin-left: 2px;
+  letter-spacing: 0.06em;
+}
+
+.rwyuse > .unit {
+  margin-left: 0;
+}
+
+.rwy__idents {
+  white-space: nowrap;
+}
+
+.rwy__slash {
+  color: var(--ink-4);
+}
+
+/* the end in use, in the accent the map gives a selected flight's track */
+.rwy__on {
+  color: var(--highlight);
+}
+
+.rwy__why {
+  margin: 8px 0 0;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+/* ---------- forecast ---------- */
+
+.forecast .rows dd {
+  max-width: 72%;
+  text-align: right;
+  color: var(--ink-1);
+}
+
+.forecast .rows dt {
+  flex: none;
+}
+
+.forecast__change {
+  margin-right: 6px;
+  color: var(--ink-3);
+}
+
+.forecast__raw {
+  justify-self: start;
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--ink-4);
+  text-underline-offset: 3px;
+}
+
+.forecast__raw:hover {
+  color: var(--ink-1);
+}
+
+@media (max-width: 980px) {
+  .apage__figures {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--s-4);
+  }
+
+  /* a figure that starts a row has no divider before it */
+  .apage__figures:not(.ins__figures) > :nth-child(3n + 1),
+  .ins__figures > :nth-child(2n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* a link inside a quiet line (the airline under the callsign): always underlined, lighter on hover */
+.card__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgba(236, 237, 235, 0.32);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  transition:
+    color var(--dur-1) var(--ease-out),
+    text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+.card__link:hover,
+.card__link:focus-visible {
+  color: var(--ink-1);
+  text-decoration-color: rgba(236, 237, 235, 0.5);
+}
+
+.card__link:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* the way from the airport card to the airport page */
+.card__open {
+  justify-content: flex-start;
+  width: 100%;
+}
+
+.card__open .icon:last-child {
+  margin-left: auto;
+  color: var(--ink-3);
+}
+
+/* ================= insights ================= */
+
+.ins__wait {
+  padding: var(--s-6) 0;
+}
+
+.ins__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin-top: var(--s-4);
+}
+
+/* the session's curve wide, the busiest skies beside it */
+.ins__grid--top {
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.ins__grid > .apanel {
+  align-content: start;
+}
+
+/* the session's curve takes the height the busiest skies give the row */
+.ins__session {
+  display: flex;
+  flex-direction: column;
+}
+
+.ins__chart {
+  flex: 1 1 auto;
+  min-height: 196px;
+}
+
+.ins__svg {
+  position: absolute;
+  inset: 0;
+}
+
+.ins__figures {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* "In the air": the change over the session beside the number, on its baseline */
+.ins__inair {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.ins__trend {
+  font-family: var(--font);
+  white-space: nowrap;
+}
+
+.ins__trend .num {
+  color: var(--ink-1);
+}
+
+.ins__note {
+  margin: var(--s-3) 0 0;
+  line-height: 1.5;
+}
+
+/* ---------- charts ---------- */
+
+.chart {
+  position: relative;
+  min-width: 0;
+}
+
+.chart svg {
+  display: block;
+  overflow: visible;
+}
+
+.chart__tip {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+}
+
+/* the grid stays behind the data: dashed hairlines, a solid one for the base */
+.chart__grid {
+  stroke: rgba(255, 255, 255, 0.06);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+
+.chart__grid--base {
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-dasharray: none;
+}
+
+.chart__tick {
+  font-size: 10px;
+  fill: rgba(236, 237, 235, 0.38);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__line {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* the latest point is live: the one touch of the accent */
+.chart__halo {
+  fill: var(--highlight);
+  fill-opacity: 0.18;
+}
+
+.chart__live {
+  fill: var(--highlight);
+}
+
+.chart__mark {
+  font-size: 10.5px;
+  fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart__hover line {
+  stroke: rgba(236, 237, 235, 0.18);
+}
+
+.chart__hover circle {
+  fill: var(--ink-1);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.bars__bar {
+  fill: var(--ink-3);
+  transition:
+    y var(--dur-2) var(--ease-out),
+    height var(--dur-2) var(--ease-out),
+    opacity var(--dur-1) var(--ease-out);
+}
+
+.bars__dim .bars__bar {
+  opacity: 0.4;
+}
+
+/* ---------- ranked lists ---------- */
+
+.rank {
+  display: grid;
+  margin: 0 calc(var(--s-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.rank__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(36px, auto);
+  grid-template-rows: auto 4px;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 7px;
+  width: 100%;
+  padding: 8px var(--s-2) 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--fs-body);
+  text-align: left;
+}
+
+button.rank__row {
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+
+button.rank__row:hover {
+  background: var(--hover);
+}
+
+button.rank__row:focus-visible {
+  outline: 2px solid rgba(236, 237, 235, 0.55);
+  outline-offset: -2px;
+}
+
+.rank__name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.rank__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank__muted {
+  color: var(--ink-3);
+}
+
+.rank__n {
+  text-align: right;
+}
+
+.rank__delta {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+
+/* a meter under each row: a rounded track, filled in the blue as far as it compares with the first */
+.rank__bar {
+  position: relative;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.rank__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: max(4px, calc(var(--p) * 100%));
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0.85;
+  transition:
+    width var(--dur-3) var(--ease-out),
+    opacity var(--dur-1) var(--ease-out);
+}
+
+button.rank__row:hover .rank__bar::after {
+  opacity: 1;
+}
+
+@media (max-width: 980px) {
+  .ins__grid,
+  .ins__grid--top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ins__figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* ================= aircraft page ================= */
+
+.acpage__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: var(--s-4);
+}
+
+.acpage__photo {
+  display: flex;
+  padding: 8px;
+}
+
+/* the photo fills the panel, as tall as the panel beside it (cropped, not stretched) */
+.acpage__photo .photo,
+.acpage__nophoto {
+  flex: 1 1 auto;
+  min-height: 300px;
+  border-radius: calc(var(--r-panel) - 8px);
+}
+
+.acpage__photo .photo {
+  aspect-ratio: auto !important;
+}
+
+/* no photo yet: the aircraft's silhouette, faint, in the photo's place */
+.acpage__nophoto {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: var(--s-4);
+  background: var(--fill);
+}
+
+.acpage__nophoto svg {
+  width: 96px;
+  height: 96px;
+  fill: rgba(236, 237, 235, 0.1);
+}
+
+.acpage__now {
+  align-content: start;
+}
+
+.acpage__dot {
+  display: inline-block;
+  margin-right: 8px;
+  vertical-align: 1px;
+}
+
+.acpage__flight {
+  display: grid;
+  gap: 4px;
+}
+
+.acpage__callsign {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-1);
+  font-size: var(--fs-xl);
+  line-height: 1.1;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 5px;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+.acpage__callsign:hover,
+.acpage__callsign:focus-visible {
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+}
+
+.acpage__state {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--ink-1);
+}
+
+.acpage__why {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.acpage__details {
+  margin-top: var(--s-4);
+}
+
+/* the rows side by side in two columns on a wide page */
+.acpage__details .rows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s-8);
+}
+
+/* two columns: the line goes above every row but the first of each column */
+.acpage__details .rows > div:nth-child(2) {
+  border-top: 0;
+}
+
+.acpage__source {
+  margin: 0;
+}
+
+@media (max-width: 980px) {
+  .acpage__grid,
+  .acpage__details .rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .acpage__details .rows > div:nth-child(2) {
+    border-top: 1px solid var(--line);
+  }
+}
+
+
+/* ================= airline page ================= */
+
+.alpage__grid {
+  margin-top: var(--s-4);
+}
+
+.alpage__flights {
+  margin-top: var(--s-4);
+}
+
+/* five columns: flight, type, route, then the two numbers */
+.alpage__flights .board__row {
+  --cols: minmax(150px, 1.2fr) minmax(140px, 1.2fr) minmax(180px, 1.8fr) 112px 104px;
+}
+
+.rank__empty {
+  margin: 0;
+  padding: var(--s-3) 0;
+}
+
+
+/* the table's own search and filters: phase, type, then the search at the end */
+.alpage__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-2);
+}
+
+.alpage__search {
+  margin-left: auto;
+}
+
+.alpage__count {
+  display: inline-flex;
+  gap: var(--s-3);
+}
+
+
+/* ================= airports page ================= */
+
+.apspage__busy .board__row {
+  --cols: minmax(220px, 2fr) minmax(190px, 1.6fr) minmax(120px, 1fr) 80px 84px 104px;
+}
+
+.apspage__all {
+  margin-top: var(--s-4);
+}
+
+.apspage__all .board__row {
+  --cols: minmax(240px, 2.2fr) minmax(180px, 1.6fr) 88px 112px 112px;
+}
+
+.apspage__rank {
+  flex: none;
+  width: 18px;
+  color: var(--ink-3);
+}
+
+.apspage__name,
+.apspage__city {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.apspage__all .board__flight .board__muted,
+.apspage__busy .board__flight .board__muted {
+  flex: none;
+}
+
+.board__place .flag {
+  flex: none;
+  align-self: center;
+}
+
+/* the traffic as a meter beside its number, in the blue */
+.apspage__air {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-3);
+  padding-right: calc(var(--icon-sm) + 2px);
+}
+
+.apspage__meter {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 96px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.apspage__meter::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: max(4px, calc(var(--p) * 100%));
+  border-radius: 2px;
+  background: var(--primary);
+  transition: width var(--dur-3) var(--ease-out);
+}
+
+.apspage__note {
+  margin: var(--s-3) 0 0;
+}
+
+/* a table in a panel whose own search and filters, then its column heads, stay in view while the
+   page scrolls: under the floating header, the panel's colour behind them */
+.board--sticky {
+  --tools-h: 56px;
+}
+
+.board--sticky .alpage__tools {
+  position: sticky;
+  top: calc(var(--edge) + var(--header));
+  z-index: 3;
+  min-height: var(--tools-h);
+  margin: 0 calc(var(--pad) * -1);
+  padding: 8px var(--pad);
+  background: var(--surface);
+}
+
+.board--sticky .board__row--head {
+  position: sticky;
+  top: calc(var(--edge) + var(--header) + var(--tools-h));
+  z-index: 2;
+  background: var(--surface);
+}
+
+/* ================= alerts page ================= */
+
+.alrt__now .board__row {
+  --cols: minmax(180px, 1.5fr) minmax(200px, 1.6fr) minmax(160px, 1.3fr) 96px 80px 88px;
+}
+
+/* an emergency on: the panel takes the alert colour's edge, nothing louder */
+.alrt__now--on {
+  border-color: rgba(237, 74, 73, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(237, 74, 73, 0.12);
+}
+
+/* these tables don't sort: no arrow to keep clear of, so numbers end flush under their heads */
+.alrt__now .board__row .board__num,
+.alrt__rare .board__row .board__num {
+  padding-right: 0;
+}
+
+.alrt__sq {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--r-xs);
+  background: var(--alert-soft);
+  color: var(--alert);
+}
+
+.alrt__what {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.alrt__calm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4) var(--s-8);
+}
+
+.alrt__calm-head {
+  margin: 0;
+  font-size: var(--fs-lg);
+  color: var(--ink-1);
+}
+
+.alrt__codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-6);
+  margin: 0;
+}
+
+.alrt__codes > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+
+.alrt__codes dd {
+  margin: 0;
+}
+
+.alrt__recs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.alrt__rec {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+
+.alrt__who {
+  justify-self: start;
+  margin-top: 6px;
+  font-size: var(--fs-sm);
+  text-align: left;
+}
+
+.alrt__none {
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* the session's emergencies: a time line, the ongoing ones with a pulsing alert dot */
+.alrt__log {
+  display: grid;
+  margin: 0 calc(var(--s-2) * -1);
+  padding: 0;
+  list-style: none;
+}
+
+.alrt__event {
+  display: grid;
+  grid-template-columns: 44px 8px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s-3);
+  width: 100%;
+  padding: 8px var(--s-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out);
+}
+
+.alrt__event:hover {
+  background: var(--hover);
+}
+
+.alrt__time {
+  color: var(--ink-3);
+}
+
+.alrt__dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+
+.alrt__dot--on {
+  background: var(--alert);
+  box-shadow: 0 0 0 4px var(--alert-soft);
+}
+
+.alrt__body {
+  display: grid;
+  gap: 2px;
+}
+
+.alrt__rare {
+  margin-top: var(--s-4);
+}
+
+.alrt__rare .board__row {
+  --cols: minmax(200px, 1.6fr) minmax(180px, 1.4fr) minmax(160px, 1.3fr) 96px 80px;
+}
+
+.alrt__n {
+  color: var(--ink-3);
+}
+
+.segmented__item[aria-pressed='true'] .alrt__n {
+  color: var(--ink-2);
+}
+
+.alrt__rare .apspage__note .icon {
+  vertical-align: -3px;
+}
+
+/* a long session scrolls inside its panel */
+.alrt__scroll {
+  max-height: 300px;
+}
+
+/* ================= about ================= */
+
+.about .board__row {
+  --cols: minmax(170px, 1fr) minmax(240px, 1.9fr) minmax(180px, 1.2fr) minmax(220px, 1.3fr);
+  cursor: default;
+}
+
+.about .board__row:hover {
+  background: none;
+}
+
+.about .board__row > [role='cell'] {
+  overflow: visible;
+  white-space: normal;
+  text-overflow: clip;
+  line-height: 1.4;
+}
+
+.about__gives {
+  color: var(--ink-2);
+}
+
+.about .board .card__link {
+  color: var(--ink-1);
+}
+
+.about__state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.about__grid {
+  align-items: start;
+  margin-top: var(--s-4);
+}
+
+.about__defs {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+}
+
+.about__defs dt {
+  margin-bottom: 3px;
+  color: var(--ink-1);
+}
+
+.about__defs dd {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.about__limits {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about__limits li {
+  position: relative;
+  padding-left: 16px;
+  line-height: 1.5;
+}
+
+.about__limits li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+
+.about__not {
+  margin: var(--s-5) 0 0;
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* ================= 404 ================= */
+
+/* a centred column: the holding pattern, then what happened and the ways out */
+.nf {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 640px;
+  min-height: 100%;
+  padding-top: var(--top);
+  padding-bottom: 8vh;
+  text-align: center;
+}
+
+.nf__hold {
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  margin-bottom: var(--s-6);
+  overflow: visible;
+}
+
+.nf__track {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+
+.nf__arrow {
+  fill: var(--ink-4);
+}
+
+.nf__num {
+  fill: var(--ink-1);
+  font-size: 64px;
+  font-weight: var(--fw-light);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.nf__plane {
+  fill: var(--highlight);
+}
+
+.nf__halo {
+  fill: var(--highlight);
+  opacity: 0.12;
+}
+
+.nomap__fixes {
+  display: grid;
+  gap: var(--s-2);
+  max-width: 460px;
+  margin: 0 0 var(--s-6);
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.nomap__fixes li {
+  position: relative;
+  padding-left: 18px;
+}
+
+.nomap__fixes li::before {
+  content: '';
+  position: absolute;
+  top: 0.62em;
+  left: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-4);
+}
+
+.nomap__fixes strong {
+  font-weight: var(--fw-medium);
+  color: var(--ink-1);
+}
+
+.nf__title {
+  margin: 0 0 10px;
+  font-size: var(--fs-xl);
+  font-weight: var(--fw-regular);
+  letter-spacing: -0.01em;
+  color: var(--ink-1);
+}
+
+.nf__lead {
+  max-width: 460px;
+  margin: 0 0 var(--s-6);
+  text-wrap: balance;
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.nf__path {
+  color: var(--ink-1);
+  font-weight: var(--fw-medium);
+  word-break: break-all;
+}
+
+.nf__guess {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  max-width: 440px;
+  margin: 0 0 var(--s-4);
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-1);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+
+.nf__guess:hover {
+  border-color: var(--line-strong);
+  background: var(--hover);
+}
+
+.nf__guess-name {
+  flex: 1;
+  min-width: 0;
+}
+
+/* a secondary action: quiet until hovered, with a hairline edge so it still reads as a button */
+.nf__search {
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.nf__ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-3);
+}
+
+/* ================= notices ================= */
+
+/* top middle, under the header: the one place on the map nothing else uses */
+.notices {
+  position: absolute;
+  top: calc(var(--edge) + var(--header) + var(--s-3));
+  left: 50%;
+  z-index: 40;
+  display: grid;
+  gap: var(--s-2);
+  width: min(440px, calc(100% - 2 * var(--edge)));
+  transform: translateX(-50%);
+}
+
+.app:not([data-page='map']) .notices {
+  top: auto;
+  bottom: var(--edge);
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 10px 10px 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--pop);
+  box-shadow: inset 0 0 0 1px rgba(237, 74, 73, 0.28), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.notice__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 4px rgba(237, 74, 73, 0.18);
+  animation: pulse 1.6s var(--ease-out) infinite;
+}
+
+.notice__text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notice__text strong {
+  overflow: hidden;
+  font-weight: var(--fw-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the state of the data: quieter than an emergency, the dot grey for a snapshot, red for nothing */
+.notice--data {
+  align-items: flex-start;
+  box-shadow: inset 0 0 0 1px var(--line), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.notice--data .notice__dot {
+  margin-top: 6px;
+  background: var(--ink-3);
+  box-shadow: none;
+  animation: none;
+}
+
+.notice--data.notice--down .notice__dot {
+  background: var(--alert);
+  box-shadow: 0 0 0 4px rgba(237, 74, 73, 0.18);
+}
+
+.notice--data .notice__more {
+  line-height: 1.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice__dot {
+    animation: none;
+  }
+}
+
+
+/* ================= rows that scroll sideways ================= */
+
+@property --fade-l {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --fade-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/* a soft edge on the side the row can still scroll to (useEdgeFade sets the two lengths) */
+.hfade {
+  mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent);
+  transition:
+    --fade-l var(--dur-2) var(--ease-out),
+    --fade-r var(--dur-2) var(--ease-out);
+}
+
+/* a panel that scrolls inside a page passes the scroll on to the page at its top and bottom */
+.page .side__scroll {
+  overscroll-behavior: auto;
+}
+
+/* on a wide screen the applied filters flow with the button; on a phone they become a row */
+.filters__chips {
+  display: contents;
+}
+
+.page__back-btn {
+  display: none;
+}
+
+/* a placeholder longer than its field ends in an ellipsis */
+.search__input {
+  text-overflow: ellipsis;
+}
+
+/* ================= narrow screens ================= */
+
+/* the sections menu is the phone's nav; the wide header has the tabs instead */
+.header__menu,
+.search__close {
+  display: none;
+}
+
+.header__menu .icon-btn {
+  position: relative;
+}
+
+.header__menu-dot {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--alert);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.sections {
+  top: calc(var(--h-md) + 12px);
+  right: 0;
+  width: 220px;
+  transform-origin: top right;
+}
+
+.sections__row .nav__count {
+  margin-left: 0;
+}
+
+.sections__row[aria-current='page'] {
+  background: var(--selected);
+}
+
+/* a tablet: the tabs stay, the search gives them room */
+@media (max-width: 1080px) {
+  .header .search__field {
+    width: 220px;
+  }
+
+  .header .search[data-open] .search__field {
+    width: 300px;
+  }
+
+  .brand {
+    margin-right: var(--s-4);
+  }
+}
+
+@media (max-width: 860px) {
+  .nav {
+    display: none;
+  }
+
+  .header__menu {
+    display: block;
+  }
+
+  .page__back-btn {
+    display: inline-flex;
+    margin: 0 0 var(--s-4) -4px;
+  }
+
+  .header .search__field,
+  .header .search[data-open] .search__field {
+    width: 260px;
+  }
+}
+
+/* a tablet: each table drops the column it can most easily spare, so none scrolls sideways */
+/* a tablet: fewer columns. A phone turns rows into cards with every value, so not there */
+@media (min-width: 641px) and (max-width: 980px) {
+  .ftable {
+    --cols: minmax(140px, 1.6fr) 64px 96px 88px 110px 64px;
+  }
+
+  .ftable :is(.ftable__head, .ftable__row) > :is(:nth-child(3), :nth-child(7)) {
+    display: none;
+  }
+
+  .apage__board .board__row {
+    --cols: minmax(140px, 1.6fr) 64px minmax(120px, 1.4fr) 96px 136px;
+  }
+
+  .apage__board .board__row > :is(:nth-child(4), :nth-child(5)) {
+    display: none;
+  }
+
+  .alpage__flights .board__row {
+    --cols: minmax(130px, 1.2fr) minmax(110px, 1fr) minmax(150px, 1.6fr) 96px 88px;
+  }
+
+  .apspage__busy .board__row {
+    --cols: minmax(200px, 2fr) minmax(150px, 1.4fr) 80px 84px 104px;
+  }
+
+  .apspage__busy .board__row > :nth-child(3) {
+    display: none;
+  }
+
+  .apspage__all .board__row {
+    --cols: minmax(200px, 2fr) minmax(140px, 1.4fr) 80px 100px 100px;
+  }
+
+  .alrt__now .board__row {
+    --cols: minmax(150px, 1.4fr) minmax(150px, 1.4fr) minmax(130px, 1.2fr) 88px 80px;
+  }
+
+  .alrt__now .board__row > :nth-child(5) {
+    display: none;
+  }
+
+  .alrt__rare .board__row {
+    --cols: minmax(160px, 1.5fr) minmax(140px, 1.3fr) minmax(130px, 1.2fr) 88px 72px;
+  }
+
+  .about .board__row {
+    --cols: minmax(130px, 1fr) minmax(180px, 1.6fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr);
+  }
+}
+
+/* a phone */
+@media (max-width: 640px) {
+  :root {
+    --edge: 12px;
+  }
+
+  .filters__chips {
+    display: flex;
+    gap: var(--s-2);
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    pointer-events: auto;
+  }
+
+  .filters__chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .filters__chips > .chip {
+    flex: none;
+  }
+
+  /* the row's edges fade item by item: a mask on the row would take the chips' frosted glass, and
+     the sort heads' solid background (the cards would show through it) */
+  :is(.filters__chips, .board__row--head, .ftable__head) > * {
+    mask-image: linear-gradient(to right, transparent var(--m-a, 0px), #000 var(--m-b, 0px), #000 var(--m-c, 100%), transparent var(--m-d, 100%));
+  }
+
+  .header {
+    padding: 0 6px 0 var(--s-3);
+  }
+
+  .brand {
+    margin-right: auto;
+  }
+
+  /* the search folds to its icon; opened, it covers the header */
+  .header .search__field {
+    width: var(--h-md);
+    padding: 0;
+    justify-content: center;
+    background: none;
+  }
+
+  .search__field .kbd {
+    display: none;
+  }
+
+  .search[data-open] .search__close {
+    display: inline-grid;
+    margin-right: -6px;
+  }
+
+  .search:not([data-open]) .search__input {
+    position: absolute;
+    width: 1px;
+    opacity: 0;
+  }
+
+  .search[data-open] {
+    position: absolute;
+    inset: 8px 8px auto;
+    z-index: 2;
+  }
+
+  .header:has(.search[data-open]) :is(.brand, .header__end > :not(.search)) {
+    visibility: hidden;
+  }
+
+  .header .search[data-open] .search__field {
+    width: 100%;
+    padding: 0 var(--s-3);
+    justify-content: flex-start;
+    background: var(--press);
+  }
+
+  /* the field's size is driven from the script (it grows out of the icon), not by a transition */
+  .header .search__field {
+    transition: background-color var(--dur-3) var(--ease-out);
+  }
+
+  /* closing: the words and the close button go first, the field empties as it shrinks into the
+     icon, and the header comes back around it */
+  .search[data-closing] :is(.search__input, .search__close) {
+    opacity: 0;
+    transition: opacity 120ms var(--ease-out);
+  }
+
+  .header .search[data-closing] .search__field {
+    background: none;
+  }
+
+  .header:has(.search[data-closing]) :is(.brand, .header__end > :not(.search)) {
+    visibility: visible;
+    animation: header-back var(--dur-3) var(--ease-out) 80ms both;
+  }
+
+  @keyframes header-back {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+  }
+
+  .search__drop {
+    width: calc(100vw - 2 * var(--edge));
+    right: -8px;
+    max-height: min(70vh, 480px);
+  }
+
+  /* ---------- map ---------- */
+
+  .filters {
+    right: var(--edge);
+  }
+
+  .statusbar {
+    gap: var(--s-2);
+    padding: 0 var(--s-3);
+  }
+
+  .statusbar__sep,
+  .legend,
+  .statusbar__live > .statusbar__dim + .statusbar__dim {
+    display: none;
+  }
+
+  /* pinch zooms, and phones have no full screen for a page */
+  .mapctrl__zoom,
+  .mapctrl__full {
+    display: none;
+  }
+
+  /* the card is a sheet over the lower part of the map, above the status strip. It folds down to
+     its title (the grip, a swipe, or following an aircraft) so the map stays open */
+  .side {
+    top: auto;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: calc(var(--edge) + var(--h-md) + var(--s-2));
+    width: auto;
+    max-height: 56%;
+    transform-origin: bottom center;
+  }
+
+  /* the title is a handle too: a drag on it moves the sheet, not the card's scroll */
+  .side .card__head {
+    touch-action: none;
+  }
+
+  .side.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .side.is-dragging .side__scroll {
+    overflow: hidden;
+  }
+
+  .side[data-peek] {
+    max-height: var(--peek, 96px);
+  }
+
+  .side[data-peek] .side__scroll {
+    overflow: hidden;
+    mask-image: none;
+    cursor: pointer;
+  }
+
+  .side__grip {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    /* the bar stays at the top when the handle is stretched by a pull */
+    place-items: start center;
+    flex: none;
+    height: 24px;
+    margin-bottom: -10px;
+    padding: 10px 0 0;
+    border: 0;
+    background: none;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .side__grip-bar {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--ink-4);
+    transition:
+      width var(--dur-spring) var(--ease-spring),
+      background var(--dur-2) var(--ease-out);
+  }
+
+  /* held: the handle stretches and lights up under the finger */
+  .side.is-dragging .side__grip-bar,
+  .side__grip:active .side__grip-bar {
+    width: 52px;
+    background: var(--ink-2);
+  }
+
+  .side__grip:hover .side__grip-bar,
+  .side__grip:focus-visible .side__grip-bar {
+    background: var(--ink-3);
+  }
+
+  /* pulled past the top: the room the handle opens says what letting go will do */
+  .side__pull {
+    position: absolute;
+    right: 0;
+    bottom: 16px;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-1);
+    font-size: var(--fs-sm);
+    color: var(--ink-3);
+    white-space: nowrap;
+    opacity: var(--pull, 0);
+    transform: translateY(calc((1 - var(--pull, 0)) * 8px)) scale(calc(0.94 + var(--pull, 0) * 0.06));
+    pointer-events: none;
+    transition: color var(--dur-2) var(--ease-out);
+  }
+
+  .side__pull .icon {
+    transition: transform var(--dur-spring) var(--ease-spring);
+  }
+
+  .side__pull-go,
+  .side[data-pull] .side__pull-more {
+    display: none;
+  }
+
+  .side[data-pull] .side__pull-go {
+    display: inline;
+  }
+
+  /* far enough: the handle and the words light up, the arrow hops */
+  .side[data-pull] .side__pull {
+    color: var(--highlight);
+  }
+
+  .side[data-pull] .side__pull .icon {
+    transform: translateY(-3px);
+  }
+
+  .side[data-pull] .side__grip-bar {
+    width: 64px;
+    background: var(--highlight);
+  }
+
+  .app .maplibregl-ctrl-bottom-right {
+    display: none;
+  }
+
+  .notices {
+    top: calc(var(--edge) + var(--header) + var(--s-2));
+  }
+
+  /* ---------- pages ---------- */
+
+  .page {
+    padding-bottom: 64px;
+  }
+
+  .page__inner {
+    padding-top: calc(var(--top) + 20px);
+  }
+
+  .page__title {
+    font-size: 26px;
+  }
+
+  .page__lead {
+    font-size: var(--fs-body);
+  }
+
+  .apanel {
+    --pad: var(--s-4);
+  }
+
+  .page {
+    /* the page's own gutters: wider than the floating header's edge, so text never hugs the glass */
+    padding-inline: 16px;
+  }
+
+  /* the head stacks: the name, then its actions across the whole width */
+  .apage__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .apage__actions {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+
+  .apage__actions .btn {
+    justify-content: center;
+    height: var(--h-md);
+    background: var(--fill);
+    color: var(--ink-1);
+  }
+
+  /* the photo nearer its own proportions (most are 3:2) instead of a tall crop */
+  .acpage__photo .photo,
+  .acpage__nophoto {
+    min-height: 0;
+    aspect-ratio: 3 / 2 !important;
+  }
+
+  /* the change under the number: beside it, it ran into the next figure */
+  .ins__inair {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  /* ---------- the bar over a table: filters and search, then the applied filters ---------- */
+
+  .page__bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s-2);
+    row-gap: var(--s-2);
+  }
+
+  .page__bar .filters--inline {
+    display: contents;
+  }
+
+  .page__bar .filters--inline > .anchor {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .page__bar .page__search {
+    grid-row: 1;
+    grid-column: 2 / -1;
+  }
+
+  .page__bar .filters__chips {
+    grid-row: 2;
+    grid-column: 1 / 3;
+  }
+
+  .page__bar .filters__chips:empty {
+    display: none;
+  }
+
+  /* the page's line under the title already says how many: here only the way back to all */
+  .page__bar .filters__count {
+    grid-row: 2;
+    grid-column: 3;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+
+  .page__bar .filters__count {
+    font-size: 0;
+  }
+
+  .page__bar .filters__count > :not(.btn) {
+    display: none;
+  }
+
+  .page__bar .filters__count .btn {
+    margin: 0;
+    font-size: var(--fs-sm);
+  }
+
+  .page__search,
+  .alpage__search {
+    width: auto;
+    min-width: 0;
+    margin: 0;
+  }
+
+  /* chips and fields one height on a phone: a finger's */
+  :is(.page__bar, .alpage__tools) :is(.chip, .field) {
+    height: var(--h-md);
+  }
+
+  /* the airline's flights: the phases, then the type, then the search, each on its own line from
+     the start, so picking a type moves nothing */
+  .alpage__tools {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  /* the phases across the whole width, the search, then the type under it as a full-width picker */
+  .alpage__tools > .anchor {
+    order: 1;
+    max-width: 100%;
+  }
+
+  .alpage__tools > .anchor > .chip {
+    width: 100%;
+  }
+
+  .alpage__tools > .anchor > .chip > .icon:last-child {
+    margin: 0 0 0 auto;
+  }
+
+  .alpage__tools > .anchor .chip__open {
+    flex: 1 1 auto;
+    max-width: none;
+  }
+
+  .alpage__tools .segmented {
+    grid-auto-columns: minmax(max-content, 1fr);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .alpage__tools .segmented::-webkit-scrollbar {
+    display: none;
+  }
+
+  .alpage__tools .segmented__item {
+    white-space: nowrap;
+  }
+
+  /* ---------- tables: a card a row ----------
+     A phone has no room for columns, and cutting columns loses data. So a row becomes a card:
+     what it is on top, then every value under its own label (the labels come from data-l, the
+     units from data-u). The heads stay, as a row of sort buttons that scrolls sideways. */
+
+  .board__table {
+    display: grid;
+    gap: var(--s-2);
+    margin: 0;
+  }
+
+  :is(.board__row--head, .ftable__head) {
+    display: flex;
+    gap: var(--s-4);
+    height: 40px;
+    padding: 0 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border-bottom: 0;
+  }
+
+  :is(.board__row--head, .ftable__head)::-webkit-scrollbar {
+    display: none;
+  }
+
+  :is(.board__row--head, .ftable__head) > * {
+    flex: none;
+    overflow: visible;
+  }
+
+  :is(.board__row--head, .ftable__head) .ftable__sort {
+    justify-content: flex-start;
+    width: auto;
+    height: 40px;
+  }
+
+  /* heads with nothing to sort say what the card's labels already say */
+  .board__row--head:not(:has(.ftable__sort)) {
+    display: none;
+  }
+
+  .ftable__head {
+    margin-bottom: var(--s-2);
+  }
+
+  /* the airline's tools scroll away on a phone (they are three lines); the sort row stays */
+  .board--sticky .alpage__tools {
+    position: static;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .board--sticky .board__row--head {
+    top: calc(var(--edge) + var(--header));
+  }
+
+  :is(.board__row:not(.board__row--head), .ftable__row) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: none;
+    gap: var(--s-3);
+    align-items: start;
+    align-content: start;
+    height: auto;
+    min-height: 0;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--fill);
+  }
+
+  :is(button.board__row:not(.board__row--head), .ftable__row):hover {
+    border-radius: var(--r-md);
+  }
+
+  /* Flights: the rows are placed by the list (a fixed step), so the card has a fixed height */
+  .ftable .ftable__row {
+    height: 160px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  :is(.board__row:not(.board__row--head), .ftable__row) > * {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0 3px;
+    min-width: 0;
+    padding: 0;
+    text-align: left;
+  }
+
+  :is(.board__row:not(.board__row--head), .ftable__row) > * > * {
+    min-width: 0;
+  }
+
+  .ftable__row .ftable__vs {
+    margin-right: 0;
+  }
+
+  /* no room kept for a head's arrow: there are no heads above the values */
+  .board__row:not(.board__row--head) .board__num {
+    padding-right: 0;
+  }
+
+  /* a value and its unit stay on one line */
+  :is(.board__row, .ftable__row) [data-u] {
+    flex-wrap: wrap;
+    white-space: nowrap;
+  }
+
+  /* the last quiet part of a cell (a city, a country, a type's name) gives way first */
+  :is(.board__row:not(.board__row--head), .ftable__row) > * > :is(.board__muted, .ftable__muted, .alrt__what):last-child {
+    flex: 1 1 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  :is(.board__row, .ftable__row) [data-l]::before {
+    content: attr(data-l);
+    flex: 0 0 100%;
+    margin-bottom: 3px;
+    color: var(--ink-3);
+    font-family: var(--font);
+    font-size: var(--fs-sm);
+    font-weight: var(--fw-regular);
+    letter-spacing: 0;
+  }
+
+  :is(.board__row, .ftable__row) [data-u]::after {
+    content: attr(data-u);
+    color: var(--ink-3);
+    font-size: var(--fs-sm);
+  }
+
+  /* no unit after a dash or a word */
+  :is(.board__row, .ftable__row) [data-u]:has(> :is(.board__muted, .ftable__muted))::after {
+    content: none;
+  }
+
+  /* the title: the flight or the airport, a size up, its quiet part beside it */
+  :is(.board__row:not(.board__row--head), .ftable__row) > :first-child {
+    flex-wrap: nowrap;
+    gap: var(--s-2);
+    font-size: var(--fs-md);
+  }
+
+  :is(.board__row:not(.board__row--head), .ftable__row) > :first-child > :is(.board__muted, .ftable__muted) {
+    font-size: var(--fs-body);
+  }
+
+  /* a place without a label sits right under the title, as its subtitle */
+  .board__row:not(.board__row--head) > .board__place:not([data-l]) {
+    margin-top: -6px;
+    color: var(--ink-2);
+  }
+
+  /* Flights: the flight and how old · altitude, speed, vertical · type, registration, squawk */
+  .ftable__row {
+    grid-template-areas:
+      'f f s'
+      'alt spd vs'
+      'ty reg sq';
+  }
+
+  .ftable__row > :nth-child(1) { grid-area: f; }
+  .ftable__row > :nth-child(2) { grid-area: ty; }
+  .ftable__row > :nth-child(3) { grid-area: reg; }
+  .ftable__row > :nth-child(4) { grid-area: alt; }
+  .ftable__row > :nth-child(5) { grid-area: spd; }
+  .ftable__row > :nth-child(6) { grid-area: vs; }
+  .ftable__row > :nth-child(7) { grid-area: sq; }
+
+  .ftable__row > :nth-child(8) {
+    grid-area: s;
+    justify-content: flex-end;
+    align-self: center;
+    font-size: var(--fs-sm);
+  }
+
+  /* an airport's board: the flight and its state · from or to, when · type, distance, height */
+  .apage__board .board__row:not(.board__row--head) {
+    /* the state ("Final approach") takes the room it needs */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      'f f st'
+      'pl pl tm'
+      'ty ds ht';
+  }
+
+  .apage__board .board__row > :nth-child(1) { grid-area: f; }
+  .apage__board .board__row > :nth-child(2) { grid-area: ty; }
+  .apage__board .board__row > :nth-child(3) { grid-area: pl; }
+  .apage__board .board__row > :nth-child(4) { grid-area: ds; }
+  .apage__board .board__row > :nth-child(5) { grid-area: ht; }
+  .apage__board .board__row > :nth-child(6) { grid-area: tm; }
+
+  .apage__board .board__row:not(.board__row--head) > :nth-child(7) {
+    grid-area: st;
+    justify-content: flex-end;
+    align-self: center;
+    font-size: var(--fs-sm);
+    text-align: right;
+  }
+
+  /* an airline's flights: the flight · its route · type, altitude, speed */
+  .alpage__flights .board__row:not(.board__row--head) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'f f f'
+      'rt rt rt'
+      'ty alt spd';
+  }
+
+  .alpage__flights .board__row > :nth-child(1) { grid-area: f; }
+  .alpage__flights .board__row > :nth-child(2) { grid-area: ty; }
+  .alpage__flights .board__row > :nth-child(3) { grid-area: rt; }
+  .alpage__flights .board__row > :nth-child(4) { grid-area: alt; }
+  .alpage__flights .board__row > :nth-child(5) { grid-area: spd; }
+
+  /* the busiest airports: the airport · its place · four counts */
+  .apspage__busy .board__row:not(.board__row--head) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-areas:
+      'f f f f'
+      'pl pl pl pl'
+      'air arr dep gr';
+  }
+
+  .apspage__busy .board__row > :nth-child(1) { grid-area: f; }
+  .apspage__busy .board__row > :nth-child(2) { grid-area: pl; }
+  .apspage__busy .board__row > :nth-child(3) { grid-area: air; }
+  .apspage__busy .board__row > :nth-child(4) { grid-area: arr; }
+  .apspage__busy .board__row > :nth-child(5) { grid-area: dep; }
+  .apspage__busy .board__row > :nth-child(6) { grid-area: gr; }
+
+  .apspage__busy .apspage__meter {
+    display: none;
+  }
+
+  /* the city keeps its room; the country gives way first */
+  .board__place .apspage__city {
+    flex: 0 0 auto;
+    max-width: 100%;
+  }
+
+  /* every airport: the airport · its place · runways, longest, elevation */
+  .apspage__all .board__row:not(.board__row--head) {
+    grid-template-areas:
+      'f f f'
+      'pl pl pl'
+      'rw lg el';
+  }
+
+  .apspage__all .board__row > :nth-child(1) { grid-area: f; }
+  .apspage__all .board__row > :nth-child(2) { grid-area: pl; }
+  .apspage__all .board__row > :nth-child(3) { grid-area: rw; }
+  .apspage__all .board__row > :nth-child(4) { grid-area: lg; }
+  .apspage__all .board__row > :nth-child(5) { grid-area: el; }
+
+  /* alerts: the flight (and how old) · where · the squawk or type, altitude, speed */
+  :is(.alrt__now, .alrt__rare) .board__row:not(.board__row--head) {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      'f f sn'
+      'wh wh wh'
+      'k alt spd';
+  }
+
+  :is(.alrt__now, .alrt__rare) .board__row > :nth-child(1) { grid-area: f; }
+  :is(.alrt__now, .alrt__rare) .board__row > :nth-child(2) { grid-area: k; }
+  :is(.alrt__now, .alrt__rare) .board__row > :nth-child(3) { grid-area: wh; }
+  :is(.alrt__now, .alrt__rare) .board__row > :nth-child(4) { grid-area: alt; }
+  :is(.alrt__now, .alrt__rare) .board__row > :nth-child(5) { grid-area: spd; }
+
+  .alrt__rare .board__row:not(.board__row--head) {
+    grid-template-areas:
+      'f f f'
+      'wh wh wh'
+      'k alt spd';
+  }
+
+  .alrt__now .board__row:not(.board__row--head) > :nth-child(6) {
+    grid-area: sn;
+    justify-content: flex-end;
+    align-self: center;
+    font-size: var(--fs-sm);
+  }
+
+  /* the squawk's meaning under its code */
+  .alrt__now .board__row > * > .alrt__what {
+    flex: 0 0 100%;
+    margin-top: 4px;
+    font-size: var(--fs-sm);
+    white-space: normal;
+  }
+
+  /* under the board: one under the other, each as tall as it is; the weather does not scroll
+     inside itself, the page does */
+  .apage__grid {
+    grid-auto-rows: auto;
+  }
+
+  .apage__grid .apanel--fill {
+    overflow: visible;
+  }
+
+  .apage__grid .side__scroll {
+    overflow: visible;
+    mask-image: none;
+  }
+
+  .apage__grid .side__bar {
+    display: none;
+  }
+
+  /* the scope has no panel height to fill now: it is as tall as it is wide */
+  .apage__grid .scope {
+    flex: none;
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  /* the sources read as blocks, one under the other */
+  .about .board__row--head {
+    display: none;
+  }
+
+  .about .board__row:not(.board__row--head) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 4px;
+    padding: var(--s-3);
+  }
+
+  .about .board__row:not(.board__row--head) > * {
+    display: block;
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  /* ---------- the map's filters: the button and a scrolling row of chips; the count under ---------- */
+
+  .filters:not(.filters--inline) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-2);
+  }
+
+  .filters:not(.filters--inline) .filters__count {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+}
+
+/*
+ * Pressed, on a touch screen. A finger has no hover, so the browser's blue flash used to be the
+ * only answer to a tap. Instead: what is pressed lights up a step past hover at once, small
+ * controls give a little under the finger, and on release they spring back.
+ */
+@media (hover: none) {
+  :root :is(.menu__row, .search__row, .pick, .ftable__row, button.board__row, button.rank__row, .alrt__event, .nf__guess, .btn, .icon-btn, .chip, .segmented__item, .tabs__item, .nav__item, .ftable__sort, .forecast__raw) {
+    transition:
+      background-color var(--dur-spring) var(--ease-out),
+      color var(--dur-2) var(--ease-out),
+      scale var(--dur-spring) var(--ease-spring);
+  }
+
+  :root :is(.menu__row, .search__row, .pick, .ftable__row, button.board__row, button.rank__row, .alrt__event, .nf__guess, .btn--quiet, .btn--ghost, .icon-btn, .chip, .ftable__sort, .forecast__raw):active {
+    background-color: var(--press);
+    transition-duration: 0ms, 0ms, var(--dur-1);
+  }
+
+  /* the scale property, not transform: rows of the flights table are placed with a transform
+     of their own. Rows give less than buttons: a big thing shrinking far looks like it is falling away */
+  :root :is(.menu__row, .search__row, .pick, .ftable__row, button.board__row, button.rank__row, .alrt__event, .nf__guess):active {
+    scale: 0.985;
+  }
+
+  :root :is(.btn, .chip, .segmented__item, .tabs__item, .nav__item, .ftable__sort):active {
+    scale: 0.96;
+  }
+
+  :root .icon-btn:active {
+    scale: 0.9;
+  }
+
+  /* in place of the mouse's press (a transform, without the spring back) */
+  :root :is(.btn, .icon-btn, .chip):active {
+    transform: none;
+  }
+
+  :root :is(.card__link, .route__link, .acpage__callsign, a):active {
+    opacity: 0.6;
+    transition: opacity 0ms;
+  }
+}

@@ -1,0 +1,8 @@
+# one line ending for everyone: LF in the repository and in checkouts
+* text=auto eol=lf
+
+# binary files: never touch their bytes
+*.png binary
+*.webp binary
+*.ico binary
+*.woff2 binary

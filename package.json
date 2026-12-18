@@ -1,0 +1,41 @@
+{
+  "name": "stratum",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Stratum: a live civil aviation monitor on open ADS-B data (React, TypeScript, MapLibre).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "server": "node --env-file-if-exists=.env server/node.ts",
+    "snapshot": "node scripts/snapshot.ts",
+    "brand": "node scripts/brand.ts",
+    "refdata": "node scripts/refdata.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@gsap/react": "^2.1.2",
+    "@hono/node-server": "^2.1.13",
+    "gsap": "^3.15.1",
+    "hono": "^5.0.3",
+    "maplibre-gl": "^6.22.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "country-flag-icons": "^1.6.20",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4"
+  }
+}

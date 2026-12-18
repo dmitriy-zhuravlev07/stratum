@@ -1,0 +1,157 @@
+/*
+ * Stratum design tokens.
+ *
+ * Colour: a neutral graphite UI, white as the main ink, and three hues with fixed jobs:
+ *   primary   (blue)  = the brand colour: primary actions, the selected flight's route block (gradient)
+ *   highlight (lime)  = the one point that matters now: selected aircraft, progress, live
+ *   alert     (red)   = emergency, error
+ * Aircraft altitude is a neutral lightness ramp (brighter = higher), validated on the dark surface.
+ *
+ * Size: every control is 40 (floating / primary) or 32 (inside a panel) tall,
+ * icons 18 / 16, spacing on a 4 px grid, panels padded 20.
+ *
+ * Shape: smooth (squircle) corners where the browser supports them, plain radii otherwise.
+ * Corners are concentric: an inner radius = the outer radius minus the inset between them
+ * (panel 36 − padding 20 = 16 for blocks and controls inside; bar 20 − inset 4 = 16 for its items).
+ */
+@import '@fontsource-variable/manrope';
+
+:root {
+  color-scheme: dark;
+
+  /* ---------- surfaces ---------- */
+  --bg: #101113;                        /* behind everything, sea on the map */
+  --land: #222326;                      /* land on the map */
+  --surface: #18191a;                   /* opaque panel (pages) */
+  --glass: rgba(31, 32, 33, 0.7);       /* panel over the map: a step lighter than land */
+  --glass-strong: rgba(35, 36, 37, 0.72);/* tooltips over the map, over a blur */
+  --pop: #222324;                       /* popovers: opaque, nothing reads through them */
+  --fill: rgba(255, 255, 255, 0.04);    /* quiet fill: inputs, inactive chips */
+  --hover: rgba(255, 255, 255, 0.06);
+  --press: rgba(255, 255, 255, 0.09);
+  --selected: rgba(255, 255, 255, 0.09);
+
+  /* ---------- lines: hairlines, barely there ---------- */
+  --line: rgba(255, 255, 255, 0.045);
+  --line-strong: rgba(255, 255, 255, 0.08);
+  --grid: rgba(255, 255, 255, 0.05);
+
+  /* ---------- ink ---------- */
+  --ink-1: #ecedeb;
+  --ink-2: rgba(236, 237, 235, 0.62);
+  --ink-3: rgba(236, 237, 235, 0.52);   /* the quietest text: still 4.5:1 on every surface (WCAG AA) */
+  --ink-4: rgba(236, 237, 235, 0.2);
+
+  /* ---------- hues ---------- */
+  --primary: #4b42f0;
+  --primary-hi: #7a73ff;
+  --primary-ink: #ffffff;
+  /* same light as the route block: blue glowing in from two corners over deep indigo */
+  --primary-fill:
+    radial-gradient(70% 160% at 0% 100%, #4c41f4 0%, rgba(76, 65, 244, 0) 100%),
+    radial-gradient(60% 140% at 100% 0%, #3f37dc 0%, rgba(63, 55, 220, 0) 100%),
+    #1d1a5c;
+  /* deep blue glowing from the corners into a dark centre (after the Signal player card) */
+  --hero-grad:
+    radial-gradient(80% 70% at 46% 44%, rgba(10, 10, 22, 0.95) 0%, rgba(10, 10, 22, 0.62) 46%, rgba(10, 10, 22, 0) 88%),
+    radial-gradient(110% 95% at 0% 100%, #4a3ff2 0%, rgba(74, 63, 242, 0) 62%),
+    radial-gradient(100% 90% at 100% 0%, #3d35d6 0%, rgba(61, 53, 214, 0) 60%),
+    #19174a;
+  --highlight: #d8f05f;
+  --highlight-ink: #0d0e08;
+  --alert: #ed4a49;
+  --alert-soft: rgba(237, 74, 73, 0.12);
+
+  /* ---------- altitude (neutral lightness ramp) ---------- */
+  --alt-ground: #595b5d;
+  --alt-0: #7e8084;   /* < 5,000 ft */
+  --alt-1: #999c9f;   /* 5–15k ft   */
+  --alt-2: #b4b8bb;   /* 15–25k ft  */
+  --alt-3: #d1d5d8;   /* 25–35k ft  */
+  --alt-4: #eff2f6;   /* > 35,000 ft */
+
+  /* ---------- type ---------- */
+  --font: 'Manrope Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-xl: 32px;   /* route codes, page titles */
+  --fs-lg: 22px;   /* key figures */
+  --fs-md: 16px;   /* titles */
+  --fs-body: 14px;
+  --fs-sm: 12px;   /* labels */
+  --fw-light: 300;
+  --fw-regular: 450;
+  --fw-medium: 550;
+  --fw-semi: 650;
+
+  /* ---------- size ---------- */
+  --h-md: 40px;
+  --h-sm: 32px;
+  --icon-md: 18px;
+  --icon-sm: 16px;
+
+  /* ---------- space (4 px grid) ---------- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --edge: 16px;   /* distance from the viewport edge to floating UI */
+  --pad: 20px;    /* panel padding */
+
+  /* ---------- shape (plain radii; squircle values below) ---------- */
+  --r-panel: 26px;
+  --r-md: 14px;   /* 40 px floating controls and bars */
+  --r-sm: 12px;   /* 32 px controls; anything inside a panel */
+  --r-xs: 6px;
+
+  /* ---------- depth: light, flat ---------- */
+  --blur: 24px;
+  --shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 20px 44px -18px rgba(0, 0, 0, 0.75);
+
+  /* ---------- motion ---------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+  /* things that travel (a thumb, a knob, a handle) do it on a damped spring: they arrive, pass
+     their place by a hair and settle. The same curve as the 'spring' ease in app/ui/motion.ts,
+     sampled; a spring needs a little longer than a plain curve to settle. Data (bars, meters)
+     never springs: a value must not seem to exceed itself. */
+  --ease-spring: linear(0, 0.067, 0.219, 0.4, 0.574, 0.724, 0.841, 0.926, 0.982, 1.016, 1.033, 1.038, 1.037, 1.031, 1.024, 1.018, 1.012, 1.007, 1.004, 1.001, 1, 0.999, 0.999, 1, 1);
+  --ease-spring-soft: linear(0, 0.047, 0.156, 0.289, 0.425, 0.551, 0.659, 0.75, 0.821, 0.877, 0.919, 0.949, 0.97, 0.985, 0.994, 1, 1.003, 1.004, 1.005, 1.004, 1.004, 1.003, 1.002, 1.001, 1);
+  --dur-spring: 520ms;
+}
+
+/* Smooth corners: a squircle at a larger radius reads as soft as, and calmer than, a round corner. */
+@supports (corner-shape: squircle) {
+  :root {
+    --r-panel: 36px;
+    --r-md: 20px;
+    --r-sm: 16px;
+    --r-xs: 8px;
+  }
+
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+  }
+
+  /* true circles stay circles */
+  .round,
+  .round::before,
+  .round::after,
+  .dot,
+  .dot::after,
+  .count,
+  .range__thumb,
+  .switch,
+  .switch::after {
+    corner-shape: round;
+  }
+}
+
+/* reduced motion is the settings' switch (.reduce-motion in app.css): it starts from the system's
+   preference, and a reader can still turn motion back on */

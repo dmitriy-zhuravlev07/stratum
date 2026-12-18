@@ -1,0 +1,32 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+*.tsbuildinfo
+*.local
+
+# environment: OpenSky credentials and host settings live here, never in the repository
+.env
+.env.*
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+
+# local working material, not needed to run the site
+PLAN.md
+IA.md
+styleboard.html
+prototype.html
+src/styleboard/
+src/prototype/
+
+# editor / tooling / OS
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini

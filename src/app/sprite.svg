@@ -1,0 +1,39 @@
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5.5" /><path d="m13.2 13.2 3.3 3.3" /></symbol>
+  <symbol id="i-settings" viewBox="0 0 20 20"><path d="M15.64,8.26L17.48,8.64L17.48,11.36L15.64,11.74L15.22,12.75L16.25,14.33L14.33,16.25L12.75,15.22L11.74,15.64L11.36,17.48L8.64,17.48L8.26,15.64L7.25,15.22L5.67,16.25L3.75,14.33L4.78,12.75L4.36,11.74L2.52,11.36L2.52,8.64L4.36,8.26L4.78,7.25L3.75,5.67L5.67,3.75L7.25,4.78L8.26,4.36L8.64,2.52L11.36,2.52L11.74,4.36L12.75,4.78L14.33,3.75L16.25,5.67L15.22,7.25Z" stroke-linejoin="round" /><circle cx="10" cy="10" r="2.4" /></symbol>
+  <symbol id="i-menu" viewBox="0 0 20 20"><path d="M4 7h12M4 13h12" /></symbol>
+  <symbol id="i-filter" viewBox="0 0 20 20"><path d="M4 6h12M6.5 10h7M9 14h2" /></symbol>
+  <symbol id="i-plus" viewBox="0 0 20 20"><path d="M10 5v10M5 10h10" /></symbol>
+  <symbol id="i-minus" viewBox="0 0 20 20"><path d="M5 10h10" /></symbol>
+  <symbol id="i-locate" viewBox="0 0 20 20"><circle cx="10" cy="10" r="4.5" /><path d="M10 3v2.5M10 14.5V17M3 10h2.5M14.5 10H17" /></symbol>
+  <symbol id="i-layers" viewBox="0 0 20 20"><path d="m10 4 6.5 3.5L10 11 3.5 7.5z" /><path d="m3.5 11 6.5 3.5 6.5-3.5" /></symbol>
+  <symbol id="i-compass" viewBox="0 0 20 20"><path d="m10 4 2.4 6H7.6z" fill="currentColor" stroke="none" /><path d="m10 16-2.4-6h4.8z" opacity=".4" /></symbol>
+  <symbol id="i-close" viewBox="0 0 20 20"><path d="m6 6 8 8M14 6l-8 8" /></symbol>
+  <symbol id="i-caret" viewBox="0 0 20 20"><path d="m6.5 8.5 3.5 3.5 3.5-3.5" /></symbol>
+  <symbol id="i-arrow-ur" viewBox="0 0 20 20"><path d="M7 13 13 7M8.5 7H13v4.5" /></symbol>
+  <symbol id="i-arrow-r" viewBox="0 0 20 20"><path d="M5 10h10M11 6l4 4-4 4" /></symbol>
+  <symbol id="i-back" viewBox="0 0 20 20"><path d="M15 10H5M9 6l-4 4 4 4" /></symbol>
+  <symbol id="i-follow" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2" /><path d="M10 3v3M10 14v3M3 10h3M14 10h3" /></symbol>
+  <symbol id="i-track" viewBox="0 0 20 20"><path d="M3.5 15.5c3-1 3.5-5 6.5-6s4.5 1 6.5-4.5" stroke-dasharray="1.5 2.5" /></symbol>
+  <symbol id="i-share" viewBox="0 0 20 20"><path d="M10 12V4M7 7l3-3 3 3" /><path d="M5 10.5V15h10v-4.5" /></symbol>
+  <symbol id="i-up" viewBox="0 0 20 20"><path d="M10 15V5M6 9l4-4 4 4" /></symbol>
+  <symbol id="i-globe" viewBox="0 0 20 20"><circle cx="10" cy="10" r="6.5" /><path d="M3.5 10h13M10 3.5c-2 2-2.8 4.2-2.8 6.5s.8 4.5 2.8 6.5c2-2 2.8-4.2 2.8-6.5S12 5.5 10 3.5" /></symbol>
+  <symbol id="i-map" viewBox="0 0 20 20"><path d="m3.5 5.5 4-1.5 5 1.5 4-1.5v10.5l-4 1.5-5-1.5-4 1.5z" /><path d="M7.5 4v10.5M12.5 5.5V16" /></symbol>
+  <symbol id="i-wind" viewBox="0 0 20 20"><path d="M10 4v12M6.5 12.5 10 16l3.5-3.5" /></symbol>
+  <symbol id="i-plane" viewBox="0 0 24 24"><path d="M12 1.6c.75 0 1.25.9 1.25 2v5.5l8.25 4.65v2.05l-8.25-2.45v4.55l2.4 1.8v1.4L12 20.1l-3.65 1v-1.4l2.4-1.8v-4.55L2.5 15.8v-2.05l8.25-4.65V3.6c0-1.1.5-2 1.25-2z" /></symbol>
+  <symbol id="i-expand" viewBox="0 0 20 20"><path d="M4 8V4h4M16 8V4h-4M4 12v4h4M16 12v4h-4" /></symbol>
+  <symbol id="i-shrink" viewBox="0 0 20 20"><path d="M8 4v4H4M12 4v4h4M8 16v-4H4M12 16v-4h4" /></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="m5 10.5 3.2 3.2L15 7" /></symbol>
+  <symbol id="i-tower" viewBox="0 0 20 20"><path d="M6 4.5h8l-1.4 4H7.4z" /><path d="M8.4 8.5 7.6 16h4.8l-.8-7.5M6 16h8" /></symbol>
+  <symbol id="i-airline" viewBox="0 0 20 20"><path d="M4 14.5h12M5.5 11.5 15 6.5c.8-.4 1.6.6.9 1.2L11 11.5H5.5z" /><path d="m5.5 11.5-1.5-3h1.5l2 2" /></symbol>
+  <symbol id="i-page" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="3" /><path d="M4 8h12" /></symbol>
+  <symbol id="i-enter" viewBox="0 0 20 20"><path d="M15 5v4.5a2 2 0 0 1-2 2H5M8 8.5l-3 3 3 3" /></symbol>
+  <symbol id="logo-c" viewBox="0 0 24 24">
+    <clipPath id="lc-c"><circle cx="12" cy="12" r="10" /></clipPath>
+    <g clip-path="url(#lc-c)" fill="none" stroke="currentColor">
+      <circle cx="12" cy="36" r="21" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="36" r="24.6" stroke-width="2.8" stroke-opacity=".6" />
+      <circle cx="12" cy="36" r="29" stroke-width="2.8" stroke-opacity=".3" />
+    </g>
+  </symbol>
+</svg>
