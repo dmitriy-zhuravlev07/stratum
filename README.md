@@ -13,7 +13,7 @@
 ![GSAP](https://img.shields.io/badge/GSAP-3-0AE448?style=flat-square&logo=greensock&logoColor=black)
 ![Hono](https://img.shields.io/badge/Hono-5-E36002?style=flat-square&logo=hono&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-22.18+-5FA04E?style=flat-square&logo=nodedotjs&logoColor=white)
-![License: MIT](https://img.shields.io/badge/code-MIT-ddf5e8?style=flat-square)
+[![Code: All rights reserved](https://img.shields.io/badge/code-All%20rights%20reserved-ddf5e8?style=flat-square)](LICENSE)
 
 ![The live map over Europe: thousands of aircraft as silhouettes on a dark basemap](docs/screenshots/overview.webp)
 
@@ -230,8 +230,6 @@ The [recorded snapshot](public/data/snapshot.json) contains aircraft positions f
 
 ## License
 
-The **source code** is released under the [MIT License](LICENSE).
-
-The **Stratum name, logo, copy and visual assets** (the icons and link-preview picture in `public/`, the screenshots in `docs/`) were made for this project and are **not** covered by the MIT License. All rights are reserved.
+All rights are reserved for Stratum's original source code, name, logo, written copy and visual assets. [Copyright notice](LICENSE)
 
 Third-party material keeps its own license. `public/data/airlines.json` is derived from OpenFlights and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). Airport and runway data comes from OurAirports (public domain). Flags are from country-flag-icons under the [MIT License](public/flags/LICENSE.txt), and the Manrope font is under the SIL Open Font License 1.1. The npm dependencies are listed in `package.json`.
