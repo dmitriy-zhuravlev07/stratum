@@ -152,6 +152,8 @@ Stratum has two parts.
 
 If the site and the proxy share an origin (the proxy behind `/api`), leave `VITE_API_BASE` empty.
 
+**Cloudflare Workers** hosts both parts on one address: [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` and runs the proxy at `/api` in a single Durable Object. The build command is `npm run build`, the deploy command `npx wrangler deploy`. Set `SITE_URL` as a build variable, and the OpenSky credentials, if any, as secrets.
+
 OpenSky requires a written license for operational use of its REST API. [OpenSky data terms](https://opensky-network.org/about/terms-of-use)
 
 ## Project structure
@@ -159,6 +161,7 @@ OpenSky requires a written license for operational use of its REST API. [OpenSky
 ```text
 stratum/
 ├── index.html              # app shell, meta and Open Graph tags
+├── wrangler.jsonc          # Cloudflare Workers: static site and proxy
 ├── vite.config.ts          # mounts the proxy in dev/preview, SITE_URL extras, chunk split
 ├── public/
 │   ├── data/               # airports, runways, airlines and recorded traffic (generated)
@@ -170,7 +173,8 @@ stratum/
 │   ├── app.ts              # Hono routes: /api/area, global, metar, taf, track, notable, status
 │   ├── sources.ts          # adsb.fi, adsb.lol, OpenSky (with optional OAuth), aviationweather.gov
 │   ├── limits.ts           # cache, pacing gate, daily quotas, backoff, per-visitor limit
-│   └── node.ts             # standalone entry
+│   ├── node.ts             # standalone entry
+│   └── worker.ts           # Cloudflare Workers entry
 ├── scripts/                # refdata, snapshot and brand generators
 └── src/
     ├── main.tsx            # entry: fonts, styles, top-level error boundary

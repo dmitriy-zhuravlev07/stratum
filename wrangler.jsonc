@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers: the site from dist/ and the proxy at /api, on one address.
+  // Build command: npm run build. Deploy command: npx wrangler deploy.
+  "name": "stratum",
+  "main": "server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"], // process.env and @hono/node-server
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": { "bindings": [{ "name": "PROXY", "class_name": "Proxy" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Proxy"] }],
+  // OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET are secrets: set them in the dashboard, not here
+  "vars": { "TRUST_PROXY": "1" }
+}
