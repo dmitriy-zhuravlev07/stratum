@@ -49,6 +49,7 @@ declare const self: DedicatedWorkerGlobalScope
 
 const AREA_EVERY = 5_000
 const GLOBAL_EVERY = 60_000 // the proxy caches the world for minutes; this only picks up new pictures
+const SNAPSHOT_AFTER = 3_000 // no live aircraft by then: show the snapshot while the sources still try
 const AREA_MAX_NM = 250
 const AREA_USEFUL_NM = 3000 // beyond this the view is most of the globe and one 250 nm area adds little
 const FRESH_S = 20 // the visible area counts as live up to this age
@@ -798,6 +799,8 @@ function pick(lon: number, lat: number, nm: number): Entry | undefined {
 let timer = 0
 let busy = false
 
+const after = (ms: number) => new Promise<false>((r) => self.setTimeout(() => r(false), ms))
+
 async function tick() {
   clearTimeout(timer)
   if (busy) return
@@ -813,9 +816,16 @@ async function tick() {
       // selected aircraft rely on it, and zooming out then shows the world at once
       if (Date.now() - world.lastTry >= (needsWorld() ? GLOBAL_EVERY : GLOBAL_EVERY * 3)) jobs.push(loadWorld())
       if (jobs.length) {
-        await Promise.all(jobs)
-        const nothing = !area.entries.length && !world.entries.length
-        if (nothing && !snapshotTried) await loadSnapshot()
+        const nothing = () => !area.entries.length && !world.entries.length
+        const loaded = Promise.all(jobs).then(() => true)
+        // sources that hang take many seconds to give up: no empty map meanwhile. Live aircraft
+        // replace the snapshot as soon as there are any.
+        if (nothing() && !snapshotTried && !(await Promise.race([loaded, after(SNAPSHOT_AFTER)])) && nothing()) {
+          await loadSnapshot()
+          publish()
+        }
+        await loaded
+        if (nothing() && !snapshotTried) await loadSnapshot()
         publish()
         watchEmergencies()
       }

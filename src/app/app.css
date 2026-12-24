@@ -490,8 +490,8 @@ div.menu__row--static:hover {
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   background: var(--glass);
-  backdrop-filter: blur(var(--blur));
   -webkit-backdrop-filter: blur(var(--blur));
+  backdrop-filter: blur(var(--blur));
 }
 
 /* a small button inside the chip, its corners following the chip's */
