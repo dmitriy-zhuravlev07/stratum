@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { getRequestListener } from '@hono/node-server'
 import { app } from './server/app.ts'
+import pkg from './package.json' with { type: 'json' }
 
 // The proxy runs inside Vite's own server, in dev and in `vite preview`: one origin, no CORS.
 function proxy(): Plugin {
@@ -13,28 +14,23 @@ function proxy(): Plugin {
   return { name: 'stratum-proxy', configureServer: mount, configurePreviewServer: mount }
 }
 
-// The site's own address, set when building for hosting: SITE_URL=https://example.org npm run build.
-// Link previews (Telegram, Slack, X…) need the picture's full address, and a sitemap needs full
-// addresses too; without it the build still works, with relative ones and no sitemap.
+// The site's own address: "homepage" in package.json, or SITE_URL when building for another one
+// (SITE_URL=https://example.org npm run build). Link previews (Telegram, Slack, X…) need the
+// picture's full address, and a sitemap needs full addresses too.
 function site(): Plugin {
-  const url = process.env.SITE_URL?.replace(/\/+$/, '')
+  const url = (process.env.SITE_URL || pkg.homepage).replace(/\/+$/, '')
   const pages = ['', 'flights', 'airports', 'insights', 'alerts', 'about']
   return {
     name: 'stratum-site',
     apply: 'build',
     transformIndexHtml(html) {
-      if (!url) {
-        this.warn('SITE_URL is not set: link previews will have no picture on most sites')
-        return html
-      }
       return html
         .replace('content="/og.png"', `content="${url}/og.png"`)
         .replace('<meta property="og:type"', `<link rel="canonical" href="${url}/" />\n    <meta property="og:url" content="${url}/" />\n    <meta property="og:type"`)
     },
     generateBundle() {
-      const robots = ['User-agent: *', 'Allow: /', 'Disallow: /api/', ...(url ? ['', `Sitemap: ${url}/sitemap.xml`] : [])]
+      const robots = ['User-agent: *', 'Allow: /', 'Disallow: /api/', '', `Sitemap: ${url}/sitemap.xml`]
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robots.join('\n') + '\n' })
-      if (!url) return
       const locs = pages.map((p) => `  <url><loc>${url}/${p}</loc></url>`).join('\n')
       this.emitFile({
         type: 'asset',

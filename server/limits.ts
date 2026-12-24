@@ -29,13 +29,20 @@ export class PerMinute {
   constructor(limit: number) {
     this.limit = limit
   }
-  /** takes a slot if more than `keep` are free; `keep` leaves room for requests that matter more */
-  take(keep = 0, now = Date.now()) {
+  has(now = Date.now()) {
     this.taken = this.taken.filter((t) => now - t < 60_000)
-    if (this.limit - this.taken.length <= keep) return false
-    this.taken.push(now)
-    return true
+    return this.taken.length < this.limit
   }
+  spend(now = Date.now()) {
+    this.taken.push(now)
+  }
+}
+
+/** Takes a slot in every one of them, or in none; false if one is full. */
+export function takeAll(...limits: PerMinute[]) {
+  if (!limits.every((l) => l.has())) return false
+  for (const l of limits) l.spend()
+  return true
 }
 
 /** A daily allowance that resets at 00:00 UTC. */

@@ -12,7 +12,8 @@
   },
   "durable_objects": { "bindings": [{ "name": "PROXY", "class_name": "Proxy" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Proxy"] }],
-  // FLYITALYADSB_API_KEY is a secret: set it in the dashboard (Settings > Variables and Secrets), not here.
+  // FLYITALYADSB_API_KEY is a secret: set it in the dashboard (Settings > Runtime variables and secrets), not here.
   // adsb.fi, adsb.lol and OpenSky do not answer Cloudflare's shared addresses, so they are off.
-  "vars": { "TRUST_PROXY": "1", "KEYLESS_SOURCES": "0" }
+  // ALLOWED_ORIGIN keeps other sites' pages from spending the key's allowance.
+  "vars": { "ALLOWED_ORIGIN": "https://stratum.dzlabs.workers.dev", "TRUST_PROXY": "1", "KEYLESS_SOURCES": "0" }
 }

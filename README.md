@@ -4,6 +4,8 @@
 
 **A live map of the world's air traffic, built on open data:** about ten thousand aircraft on a 3D globe or a flat map, flight cards with routes and photos, estimated airport boards, weather, statistics and alerts. Built as a front-end portfolio piece.
 
+**[Live demo: stratum.dzlabs.workers.dev](https://stratum.dzlabs.workers.dev)**
+
 ![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite-8-646CFF?style=flat-square&logo=vite&logoColor=white)
@@ -21,7 +23,7 @@
 
 ## About
 
-Stratum shows civil aviation as it is right now, using only open sources. It needs no accounts, no API keys and no payment. Positions come from community ADS-B networks (adsb.fi, adsb.lol) and the OpenSky Network. Routes, aircraft details and photos are added on demand, and airport weather comes from aviationweather.gov. A small proxy sits in front of those services. It keeps the app within each source's free limits and gives everyone who looks at the same area one shared answer.
+Stratum shows civil aviation as it is right now, using only open sources. It runs locally with no accounts, no API keys and no payment. Positions come from community ADS-B networks (adsb.fi, adsb.lol, FlyItalyADSB) and the OpenSky Network. The live demo uses FlyItalyADSB alone, with a free key, because the others limit or refuse the shared addresses of its host. Routes, aircraft details and photos are added on demand, and airport weather comes from aviationweather.gov. A small proxy sits in front of those services. It keeps the app within each source's free limits and gives everyone who looks at the same area one shared answer.
 
 The goal was a monitor that behaves like a real product. It does more than draw dots: it estimates who is arriving and departing at an airport without a schedule, picks out squawks 7700, 7600 and 7500 as they appear, follows a selected aircraft along its route, and keeps working when a source fails. The whole state of the interface sits in the address bar: the page, the selected flight, the camera, the filters and the layers. Any view can be shared as a link.
 
@@ -77,7 +79,8 @@ The visual direction is a calm instrument rather than a radar screen: a dark gra
 ## Architecture
 
 ```text
- adsb.fi ─┐
+ FlyItaly ─┐
+ adsb.fi ──┤
  adsb.lol ─┤                     ┌───────────── browser ──────────────┐
  OpenSky ──┼──►  proxy (Hono)  ──┼──►  feed worker  ──►  WebGL layer  │
  NOAA AWC ─┘   cache · limits ·  │    merge · filter     (MapLibre)    │
@@ -89,8 +92,9 @@ The visual direction is a calm instrument rather than a radar screen: a dark gra
  adsbdb, Planespotters, RainViewer, OpenFreeMap: called by the browser directly
 ```
 
-- **The proxy shares one answer among everyone.** `/api/area` serves what is around the camera, trying adsb.fi, then adsb.lol, then OpenSky. A picture of an area is cached for 4 seconds, so a hundred visitors over Europe cost one upstream request. Each source has its own pace, daily quota and backoff. If all sources fail, the proxy serves its last good answer when available. If neither traffic layer has positions, the client shows the bundled adsb.lol recording with a **Recorded snapshot** notice and keeps trying the live feeds. The proxy also limits each visitor's requests per minute.
-- **Two layers of traffic.** The world layer (`/api/global`, from OpenSky) is refreshed every 90 seconds with an OpenSky account, every 10 minutes without. The area under the camera refreshes every 5 seconds from the faster networks. The worker merges both by ICAO address, keeps the freshest fix, and drops impossible readings: values beyond 60,000 ft or 750 kt, and jumps no aircraft could fly.
+- **The proxy shares one answer among everyone.** `/api/area` serves what is around the camera, trying FlyItalyADSB if it has a key, then adsb.fi, adsb.lol and OpenSky. A picture of an area is cached for 4 seconds (8 with FlyItalyADSB), so a hundred visitors over Europe cost one upstream request. Each source has its own pace, daily quota and backoff. If all sources fail, the proxy serves its last good answer when available. If neither traffic layer has positions, the client shows the bundled adsb.lol recording with a **Recorded snapshot** notice and keeps trying the live feeds. The proxy also limits each visitor's requests per minute.
+- **Two layers of traffic.** The world layer (`/api/global`, from OpenSky) is refreshed every 90 seconds with an OpenSky account, every 10 minutes without. Where OpenSky is off or down, the proxy puts the world together from FlyItalyADSB instead (see below). The area under the camera refreshes every 5 seconds from the faster networks. The worker merges both by ICAO address, keeps the freshest fix, and drops impossible readings: values beyond 60,000 ft or 750 kt, and jumps no aircraft could fly.
+- **A whole world out of 500 km circles.** FlyItalyADSB's free plan answers for circles of up to 500 km, 30 requests a minute. The proxy covers the busy parts of the world with 100 of them and refreshes each every 8 to 12 minutes, nearest to the viewer first, so the picture appears at once and is complete in about 7 minutes. The minute is split: the area under the camera and the world layer each have a share the other cannot take, and when several places are watched at once each refreshes a little less often instead of freezing.
 - **The main thread does almost nothing per frame.** The worker packs positions, tracks, speeds and fix times into typed arrays and transfers them. The vertex shader moves every aircraft from its last fix in time, so between updates JavaScript only sets a clock uniform. Silhouettes come from one texture atlas, and dense areas are thinned on a screen-space grid by zoom level.
 - **The URL is the state.** Page, selection, camera, filters and layers are read from the address on load and written back as they change, so links, the back button and reloads all restore the exact view.
 - **Graceful failure.** If WebGL 2 is missing, the app explains why and the data pages keep working. An error boundary around every page shows a calm "Something went wrong" with a way back instead of a blank screen. Reference files retry in the background, and a broken link lands on a 404 page that guesses what you meant, for example `/lhr` → London Heathrow.
@@ -100,13 +104,16 @@ The visual direction is a calm instrument rather than a radar screen: a dark gra
 **Requirements:** Node.js `22.18+`. The proxy runs TypeScript directly through Node's type stripping, and Vite 8 needs a current Node.
 
 ```bash
-git clone https://github.com/<your-user>/stratum.git
+git clone https://github.com/dmitriy-zhuravlev07/stratum.git
 cd stratum
 npm ci
 npm run dev        # http://localhost:5190 (the proxy runs inside the dev server)
 ```
 
-No keys are needed. To raise OpenSky's allowance, create a free API client at [opensky-network.org](https://opensky-network.org) and set `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` (see [`.env.example`](.env.example)).
+No keys are needed. Two free ones add to what the proxy can use (see [`.env.example`](.env.example)):
+
+- **FlyItalyADSB**: get a key at [flyitalyadsb.com](https://flyitalyadsb.com/data/api/) and set `FLYITALYADSB_API_KEY`. The proxy then asks it first for the area under the camera and for the rare types. Its limits go by the key rather than the address, so it also works from hosts with shared addresses.
+- **OpenSky**: create an API client at [opensky-network.org](https://opensky-network.org) and set `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` to raise its allowance.
 
 | Script | What it does |
 |---|---|
@@ -133,7 +140,7 @@ All of them are optional. See [`.env.example`](.env.example).
 | `RATE_LIMIT_PER_MIN` | proxy | Requests per visitor per minute before `429` (default `120`) |
 | `TRUST_PROXY` | proxy | `1` behind a reverse proxy, to read the visitor's address from `X-Forwarded-For` |
 | `VITE_API_BASE` | build | The proxy's address when it is hosted apart from the site |
-| `SITE_URL` | build | The site's public address, used for absolute `og:image`, `canonical` and `sitemap.xml` |
+| `SITE_URL` | build | The site's public address, used for absolute `og:image`, `canonical` and `sitemap.xml`; by default `homepage` in `package.json` |
 
 ### Keyboard shortcuts
 
@@ -154,7 +161,9 @@ Stratum has two parts.
 
 If the site and the proxy share an origin (the proxy behind `/api`), leave `VITE_API_BASE` empty.
 
-**Cloudflare Workers** hosts both parts on one address: [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` and runs the proxy at `/api` in a single Durable Object. The build command is `npm run build`, the deploy command `npx wrangler deploy`. Set `SITE_URL` as a build variable. Live data there needs `FLYITALYADSB_API_KEY`, set as a secret: the other networks do not answer Cloudflare's shared addresses.
+**Cloudflare Workers** hosts both parts on one address: [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` and runs the proxy at `/api` in a single Durable Object. The build command is `npm run build`, the deploy command `npx wrangler deploy`. The [live demo](https://stratum.dzlabs.workers.dev) runs this way. For another address, change `homepage` in `package.json` and `ALLOWED_ORIGIN` in `wrangler.jsonc`.
+
+Live data there needs `FLYITALYADSB_API_KEY`, added in the Worker's settings under **Runtime variables and secrets** as a secret: a plain variable is lost at the next deploy. The other networks limit or refuse Cloudflare's shared addresses, so `KEYLESS_SOURCES=0` turns them off, and with them OpenSky's recorded tracks: a flight's track starts when you open the map. The proxy stays within the free plan's 300,000 requests a month; if a day's share runs out, updates stop until 00:00 UTC.
 
 OpenSky requires a written license for operational use of its REST API. [OpenSky data terms](https://opensky-network.org/about/terms-of-use)
 
@@ -173,9 +182,9 @@ stratum/
 ├── shared/feed.ts          # the aircraft model and compact column format, shared by proxy and app
 ├── server/
 │   ├── app.ts              # Hono routes: /api/area, global, metar, taf, track, notable, status
-│   ├── sources.ts          # adsb.fi, adsb.lol, OpenSky (with optional OAuth), aviationweather.gov
+│   ├── sources.ts          # FlyItalyADSB, adsb.fi, adsb.lol, OpenSky (with optional OAuth), aviationweather.gov
 │   ├── world.ts            # the circles the world layer is put together from
-│   ├── limits.ts           # cache, pacing gate, daily quotas, backoff, per-visitor limit
+│   ├── limits.ts           # cache, pacing gate, per-minute and daily quotas, backoff, per-visitor limit
 │   ├── node.ts             # standalone entry
 │   └── worker.ts           # Cloudflare Workers entry
 ├── scripts/                # refdata, snapshot and brand generators
@@ -241,3 +250,5 @@ The [recorded snapshot](public/data/snapshot.json) contains aircraft positions f
 All rights are reserved for Stratum's original source code, name, logo, written copy and visual assets. [Copyright notice](LICENSE)
 
 Third-party material keeps its own license. `public/data/airlines.json` is derived from OpenFlights and is available under the [Open Database License](https://opendatacommons.org/licenses/odbl/). Airport and runway data comes from OurAirports (public domain). Flags are from country-flag-icons under the [MIT License](public/flags/LICENSE.txt), and the Manrope font is under the SIL Open Font License 1.1. The npm dependencies are listed in `package.json`.
+
+**[Open the live demo →](https://stratum.dzlabs.workers.dev)**

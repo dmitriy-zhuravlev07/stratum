@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "Stratum: a live civil aviation monitor on open ADS-B data (React, TypeScript, MapLibre).",
+  "homepage": "https://stratum.dzlabs.workers.dev",
   "type": "module",
   "license": "UNLICENSED",
   "engines": {

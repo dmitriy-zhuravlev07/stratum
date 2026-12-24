@@ -21,6 +21,8 @@ import { ToTop } from './ToTop'
 
 const REFRESH_MS = 10_000
 const NOTABLE_MS = 300_000
+const NOTABLE_RETRY_MS = 60_000
+const NOTABLE_SOON_MS = 15_000
 
 /** the proxy's answer: aircraft of each watched type, in the air */
 interface Notable {
@@ -107,16 +109,20 @@ export function AlertsPage() {
 
   useEffect(() => {
     let live = true
-    const load = () =>
-      fetch(`${API}/api/notable`)
-        .then((r) => (r.ok ? (r.json() as Promise<Notable>) : null))
-        .catch(() => null)
-        .then((n) => live && setNotable(n))
-    load()
-    const t = setInterval(load, NOTABLE_MS)
+    let t = 0
+    const load = async () => {
+      const res = await fetch(`${API}/api/notable`).catch(() => null)
+      const body = (await res?.json().catch(() => null)) as (Notable & { partial?: boolean }) | null | undefined
+      if (!live) return
+      if (res?.ok && body) setNotable(body)
+      // the proxy is still collecting the lists: they are on their way, not missing
+      else setNotable((had) => had ?? (body?.partial ? undefined : null))
+      t = window.setTimeout(load, res?.ok ? NOTABLE_MS : body?.partial ? NOTABLE_SOON_MS : NOTABLE_RETRY_MS)
+    }
+    void load()
     return () => {
       live = false
-      clearInterval(t)
+      clearTimeout(t)
     }
   }, [])
 
