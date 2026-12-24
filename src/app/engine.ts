@@ -176,6 +176,14 @@ export class MapEngine {
     }
     addEventListener('keydown', onKey)
 
+    // A click focuses the map, and once a key is pressed (G, F…) the browser rings it like a
+    // keyboard focus, around the whole screen. The ring is only for those who reached it with Tab.
+    let tabbing = false
+    addEventListener('keydown', (e: KeyboardEvent) => e.key === 'Tab' && (tabbing = true), true)
+    addEventListener('pointerdown', () => (tabbing = false), true)
+    const canvas = map.getCanvas()
+    canvas.addEventListener('focus', () => canvas.toggleAttribute('data-tabbed', tabbing))
+
     useApp.subscribe((s, prev) => {
       if (s.projection !== prev.projection) {
         setProjection(map, s.projection)

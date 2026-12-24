@@ -6,7 +6,7 @@ import { type Airline, loadAirlines } from '../data/airlines'
 import type { Airport } from '../map/context'
 import { engine } from './engine'
 import { type Page, useApp } from './store'
-import { Icon, revealRows } from './ui/kit'
+import { closePopover, Icon, onPopoverOpen, revealRows } from './ui/kit'
 import { enter } from './ui/motion'
 
 /*
@@ -49,11 +49,17 @@ export function Search() {
   const drop = useRef<HTMLDivElement>(null)
   const query = useRef(0)
 
-  // Ctrl+K anywhere, or / when not typing elsewhere
+  // a popover opening (settings, layers…) closes the search, as the search closes it
+  useEffect(() => onPopoverOpen(() => input.current?.blur()), [])
+
+  // Ctrl+K anywhere, or / when not typing elsewhere. Both also by their place on the keyboard, not
+  // only the character they type: in another layout (Cyrillic: л, .) the browser's own Ctrl+K won
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
-      if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) {
+      const ctrlK = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.code === 'KeyK' || e.key.toLowerCase() === 'k')
+      const slash = !e.ctrlKey && !e.metaKey && !e.altKey && (e.key === '/' || (e.code === 'Slash' && !e.shiftKey))
+      if (ctrlK || (slash && !typing)) {
         e.preventDefault()
         input.current?.focus()
         input.current?.select()
@@ -263,6 +269,7 @@ export function Search() {
           spellCheck={false}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => {
+            closePopover() // settings, layers or the sections menu: one thing open in the header at a time
             // where the icon stands, for the field to grow out of and shrink back into
             if (!focused && !closing && phone()) icon.current = field.current!.getBoundingClientRect()
             setFocused(true)

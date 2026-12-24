@@ -80,6 +80,16 @@ function edgeFade(el: HTMLElement, items = false) {
 // the open popover, by a token of its own: onClose is a new function on every render
 let openNow: { close: () => void } | null = null
 
+/** closes whichever popover is open: the header search does it as it opens, so the two never overlap */
+export const closePopover = () => openNow?.close()
+
+/** told when a popover opens (the header search closes then); returns the way to stop listening */
+const opening = new Set<() => void>()
+export function onPopoverOpen(fn: () => void) {
+  opening.add(fn)
+  return () => void opening.delete(fn)
+}
+
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])'
 
 export function Popover({
@@ -115,6 +125,7 @@ export function Popover({
     if (open) {
       if (openNow && openNow !== me) openNow.close()
       openNow = me
+      for (const fn of opening) fn()
       el.hidden = false
       back.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
       // opened from the keyboard: the focus moves in, to the first thing to choose. With the

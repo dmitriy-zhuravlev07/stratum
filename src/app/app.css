@@ -938,6 +938,16 @@ div.menu__row--static:hover {
   margin-top: -9px;
 }
 
+/* a block followed by another one closes with a line, so its last row doesn't run into the next
+   heading */
+.card__group:has(+ .card__group) > .rows {
+  margin-bottom: 0;
+}
+
+.card__group:has(+ .card__group) > .rows > div:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
 .card__sec {
   display: flex;
   align-items: center;
@@ -1240,9 +1250,14 @@ div.menu__row--static:hover {
 
 /* ================= inner pages ================= */
 
-/* the map itself: the ring inside its edge, not around the whole screen */
+/* the map itself: the ring inside its edge, not around the whole screen; and only when it was
+   reached with Tab, not clicked (engine.ts) */
 .maplibregl-canvas:focus-visible {
   outline-offset: -2px;
+}
+
+.maplibregl-canvas:focus-visible:not([data-tabbed]) {
+  outline: none;
 }
 
 /* a page and the card take the focus when they open (for the keyboard's next Tab), without a
@@ -3187,6 +3202,28 @@ button.rank__row:hover .rank__bar::after {
 
   .brand {
     margin-right: var(--s-4);
+  }
+}
+
+/* the tabs never break onto two lines: where the row runs short (the search opening on a tablet),
+   the search field gives up the room instead */
+.nav__item {
+  white-space: nowrap;
+}
+
+@media (min-width: 861px) {
+  .header__end,
+  .header .search {
+    min-width: 0;
+  }
+
+  /* and never closer to the tabs than this */
+  .header__end {
+    padding-left: var(--s-3);
+  }
+
+  .header .search__field {
+    max-width: 100%;
   }
 }
 

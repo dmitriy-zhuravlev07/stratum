@@ -24,20 +24,24 @@ import { canDrawMap, NoMap } from './NoMap'
 const drawable = canDrawMap()
 const camera = syncUrl()
 
-/* the single-letter keys; never while typing, never with a modifier (those are the browser's) */
+/* the single-letter keys; never while typing, never with a modifier (those are the browser's).
+   Letters by their place on the keyboard as well as by what they type, so they work in any layout
+   (in Cyrillic, G types п and ? is on another key) */
+const pressed = (e: KeyboardEvent, letter: string) => e.code === `Key${letter.toUpperCase()}` || e.key.toLowerCase() === letter
+
 function useKeys() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target
       if (e.ctrlKey || e.metaKey || e.altKey || (t instanceof Element && t.closest('input, textarea, select, [contenteditable]'))) return
       const s = useApp.getState()
-      if (e.key === '?') {
+      if (e.key === '?' || (e.code === 'Slash' && e.shiftKey)) {
         e.preventDefault()
         useApp.setState({ settingsOpen: !s.settingsOpen })
       } else if (s.page !== 'map') return
-      else if (e.key === 'f' || e.key === 'F') {
+      else if (pressed(e, 'f')) {
         if (s.selection?.kind === 'flight' && s.flight) useApp.setState({ following: !s.following })
-      } else if (e.key === 'g' || e.key === 'G') s.setProjection(s.projection === 'globe' ? 'mercator' : 'globe')
+      } else if (pressed(e, 'g')) s.setProjection(s.projection === 'globe' ? 'mercator' : 'globe')
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
