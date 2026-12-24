@@ -11,7 +11,7 @@ import { useApp } from '../store'
 
 /** the proxy's /api/status */
 interface ProxyStatus {
-  sources: Record<string, { up?: boolean; restingS?: number; lastError?: string; leftToday?: number; creditsLeftToday?: number; account?: boolean }>
+  sources: Record<string, { up?: boolean; off?: boolean; restingS?: number; lastError?: string; leftToday?: number; creditsLeftToday?: number; account?: boolean }>
   global: { ageS: number; aircraft: number } | null
 }
 
@@ -28,6 +28,14 @@ interface Source {
 }
 
 const SOURCES: Source[] = [
+  {
+    name: 'FlyItalyADSB',
+    href: 'https://flyitalyadsb.com',
+    gives: 'Positions around what you look at, the world picture and rare types',
+    terms: 'CC BY-SA 4.0',
+    key: 'flyitaly',
+    allowance: (s) => (s.leftToday != null ? `${group(s.leftToday)} requests left today` : ''),
+  },
   {
     name: 'adsb.fi',
     href: 'https://adsb.fi',
@@ -127,7 +135,7 @@ const ESTIMATES: { term: string; how: string }[] = [
 
 const LIMITS = [
   'Coverage depends on volunteer receivers: dense over Europe and North America, thin over oceans, Africa and parts of Asia.',
-  'The world picture is minutes old and has no aircraft types or registrations; Stratum fills them in for aircraft it has seen up close.',
+  'The world picture is minutes old. From OpenSky it has no aircraft types or registrations, and Stratum fills them in for aircraft it has seen up close; from FlyItalyADSB it is put together piece by piece, nearest first, so faraway places fill in after a few minutes.',
   'Routes and airline names come from public lists and can be out of date.',
   'When both traffic layers have no positions, the map shows a recorded sample from adsb.lol and labels it as a snapshot.',
 ]
@@ -157,6 +165,7 @@ function SourceState({ src, status }: { src: Source; status: ProxyStatus | null 
   if (status === undefined) return <span className="board__muted">…</span>
   const s = status?.sources[src.key]
   if (!s) return <span className="board__muted">Unknown</span>
+  if (s.off) return <span className="board__muted">Not used here</span>
   const more = src.allowance?.(s)
   return s.up ? (
     <span className="about__state">
@@ -186,7 +195,7 @@ export function AboutPage() {
           <div>
             <h1 className="page__title">About the data</h1>
             <p className="page__sub label">
-              Stratum shows civil aviation live, on open data only: no accounts, no keys, nothing paid.
+              Stratum shows civil aviation live, on open data only: nothing to sign up for, nothing paid.
             </p>
           </div>
           <PageLink page="map" className="btn btn--quiet">

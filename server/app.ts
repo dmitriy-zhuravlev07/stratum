@@ -1,15 +1,19 @@
 import { Hono } from 'hono'
 import { compress } from 'hono/compress'
 import { cors } from 'hono/cors'
-import { type Aircraft, encodeFeed, type Feed } from '../shared/feed.ts'
+import { type Aircraft, encodeFeed, type Feed, type SourceId } from '../shared/feed.ts'
 import { getConnInfo } from '@hono/node-server/conninfo'
-import { Backoff, Cache, DailyQuota, Gate, PerClient } from './limits.ts'
+import { Backoff, Cache, DailyQuota, Gate, PerClient, PerMinute } from './limits.ts'
 import {
   adsbFi,
   adsbLol,
   adsbLolType,
   type Box,
   type Circle,
+  flyItaly,
+  flyItalyKey,
+  flyItalyType,
+  FLYITALY_MAX_NM,
   metar,
   type Metar,
   taf,
@@ -22,17 +26,19 @@ import {
   SourceError,
   type TrackPoint,
 } from './sources.ts'
+import { isQuiet, WORLD_CIRCLES } from './world.ts'
 
 /*
  * Stratum's proxy. The same app runs inside Vite in development (vite.config.ts) and as a small
  * Node server on free hosting (server/node.ts).
  *
- *   GET /api/area?lat=&lon=&nm=   what is around a point: adsb.fi → adsb.lol → OpenSky area
- *   GET /api/global               the whole world, from OpenSky, cached for everyone
+ *   GET /api/area?lat=&lon=&nm=   what is around a point: FlyItalyADSB (with a key) → adsb.fi → adsb.lol → OpenSky area
+ *   GET /api/global?lat=&lon=     the whole world, from OpenSky, cached for everyone; without it, put
+ *                                 together from FlyItalyADSB circles, those nearest lat, lon first
  *   GET /api/metar?ids=EGLL,KJFK  current weather at airports
  *   GET /api/taf?ids=EGLL         the forecast for an airport (TAF), cached 15 min
  *   GET /api/track?hex=4b028f     the track flown so far on the current flight (OpenSky)
- *   GET /api/notable              the rare and very large types in the air worldwide (adsb.lol), cached 15 min
+ *   GET /api/notable              the rare and very large types in the air worldwide, cached 15 min
  *   GET /api/status               which sources are up and how much allowance is left
  *
  * Aircraft come in the compact column format from shared/feed.ts. When every source fails, the
@@ -41,7 +47,14 @@ import {
  */
 
 const MAX_NM = 250 // adsb.fi and adsb.lol answer for circles up to 250 nm
-const AREA_TTL = 4_000 // a picture of an area is shared by everyone looking at it for 4 s
+// Which sources to use. FlyItalyADSB joins in when it has a key. KEYLESS_SOURCES=0 leaves out adsb.fi,
+// adsb.lol and OpenSky: they count (or refuse) by address, so on Cloudflare, where addresses are
+// shared with everyone else's Workers, asking them only wastes their time and the visitor's.
+const FLYITALY = flyItalyKey()
+const KEYLESS = process.env.KEYLESS_SOURCES !== '0'
+// a picture of an area is shared by everyone looking at it for 4 s; for 8 s from FlyItalyADSB, so a
+// page left open all day stays within the month's allowance
+const AREA_TTL = FLYITALY ? 8_000 : 4_000
 const GLOBAL_TTL = openSkyAccount() ? 90_000 : 600_000 // 4 credits each: 100 a day without an account
 const METAR_TTL = 300_000
 const TAF_TTL = 900_000 // forecasts are issued every few hours
@@ -50,7 +63,12 @@ const NOTABLE_TTL = 900_000 // rare types move slowly through the lists: a quart
 export const NOTABLE_TYPES = ['A388', 'B748', 'B744', 'A124', 'BLCF', 'A337', 'A3ST']
 const OPENSKY_KEEP_FOR_GLOBAL = 40 // area fallbacks may not eat the credits the global layer needs
 
+const FLYITALY_KEEP_FOR_AREA = 4 // of its requests a minute, how many the world layer leaves for areas
+const FLYITALY_KEEP_TODAY = 3000 // and of its requests a day
+
 const sources = {
+  // under the plan's 30 a minute and 300,000 a month
+  flyitaly: { minute: new PerMinute(28), quota: new DailyQuota(9600), backoff: new Backoff() },
   'adsb.fi': { gate: new Gate(1100), backoff: new Backoff() },
   'adsb.lol': { quota: new DailyQuota(500), backoff: new Backoff() },
   opensky: { quota: new DailyQuota(openSkyAccount() ? 4000 : 400), backoff: new Backoff() },
@@ -65,7 +83,7 @@ const feeds = new Cache<Feed>()
 const metars = new Cache<Metar[]>()
 const tafs = new Cache<Taf[]>()
 const tracks = new Cache<TrackPoint[]>(500)
-const notables = new Cache<Record<string, Aircraft[]>>()
+const notables = new Cache<{ src: SourceId; types: Record<string, Aircraft[]> }>()
 const TRACK_TTL = 60_000
 
 /** 429 and 403 mean "too much": rest longer than after an ordinary hiccup */
@@ -97,6 +115,13 @@ function boxOf({ lat, lon, nm }: Circle): Box {
 }
 
 async function areaPicture(circle: Circle): Promise<Picture> {
+  const fia = sources.flyitaly
+  if (FLYITALY && !fia.backoff.resting() && fia.quota.has(1) && fia.minute.take()) {
+    fia.quota.spend(1)
+    const p = await attempt(fia.backoff, () => flyItaly(circle))
+    if (p) return p
+  }
+  if (!KEYLESS) throw new SourceError(FLYITALY ? 'FlyItalyADSB is down or over its limit' : 'no source is set up: FLYITALYADSB_API_KEY is missing')
   const fi = sources['adsb.fi']
   if (!fi.backoff.resting() && (await fi.gate.acquire(1500))) {
     const p = await attempt(fi.backoff, () => adsbFi(circle))
@@ -117,6 +142,61 @@ async function areaPicture(circle: Circle): Promise<Picture> {
     if (p) return p
   }
   throw new SourceError('every source is down or over its limit')
+}
+
+/*
+ * The world without OpenSky: circles over the parts of it with aircraft to hear, kept here and refreshed a few at a
+ * time while somebody is looking, the ones nearest their map first.
+ */
+// 14 requests a minute between them; one area takes 7 or 8 more
+const CIRCLE_TTL = 360_000
+const QUIET_TTL = 600_000
+const CIRCLE_DROP = 1_200_000 // older than this the positions are worth nothing
+const circles = new Map<number, Picture>()
+let worldFeed: Feed | null = null // the circles put together; null when one has changed since
+let filling: Promise<void> | null = null
+
+const circleAge = (i: number) => Date.now() - (circles.get(i)?.t ?? 0) * 1000
+
+async function fillCircles(lat: number, lon: number) {
+  const s = sources.flyitaly
+  const far = ([la, lo]: readonly [number, number]) =>
+    Math.hypot(la - lat, (((lo - lon + 540) % 360) - 180) * Math.cos((((la + lat) / 2) * Math.PI) / 180))
+  const due = WORLD_CIRCLES.map((_, i) => i)
+    .filter((i) => circleAge(i) > (isQuiet(i) ? QUIET_TTL : CIRCLE_TTL))
+    .sort((a, b) => Number(circles.has(a)) - Number(circles.has(b)) || far(WORLD_CIRCLES[a]) - far(WORLD_CIRCLES[b]))
+  const next = async () => {
+    while (due.length && !s.backoff.resting() && s.quota.has(FLYITALY_KEEP_TODAY) && s.minute.take(FLYITALY_KEEP_FOR_AREA)) {
+      const i = due.shift()!
+      const [la, lo] = WORLD_CIRCLES[i]
+      s.quota.spend(1)
+      const p = await attempt(s.backoff, () => flyItaly({ lat: la, lon: lo, nm: FLYITALY_MAX_NM }))
+      if (!p) return
+      circles.set(i, p)
+      worldFeed = null
+    }
+  }
+  await Promise.all([next(), next(), next()])
+}
+
+function world(): Feed | null {
+  for (const i of circles.keys())
+    if (circleAge(i) > CIRCLE_DROP) {
+      circles.delete(i)
+      worldFeed = null
+    }
+  if (!circles.size) return null
+  if (worldFeed) return worldFeed
+  // the circles overlap: each aircraft once, from its newest position
+  const t = Math.max(...[...circles.values()].map((p) => p.t))
+  const seen = new Map<string, Aircraft>()
+  for (const p of circles.values())
+    for (const a of p.list) {
+      const ageS = a.ageS + (t - p.t)
+      const had = seen.get(a.hex)
+      if (!had || ageS < had.ageS) seen.set(a.hex, { ...a, ageS })
+    }
+  return (worldFeed = { ...encodeFeed('flyitaly', t, [...seen.values()]), partial: circles.size < WORLD_CIRCLES.length })
 }
 
 async function globalPicture(): Promise<Picture> {
@@ -181,12 +261,22 @@ app.get('/area', async (c) => {
 
 app.get('/global', async (c) => {
   try {
+    if (!KEYLESS) throw new SourceError(FLYITALY ? 'FlyItalyADSB is down or over its limit' : 'no source is set up: FLYITALYADSB_API_KEY is missing')
     const { value } = await feeds.get('global', GLOBAL_TTL, async () => {
       const p = await globalPicture()
       return encodeFeed(p.src, p.t, p.list)
     })
     return c.json({ ...value, sent: Date.now() / 1000 }, 200, { 'Cache-Control': 'no-store' })
   } catch (e) {
+    if (FLYITALY) {
+      const lat = num(c.req.query('lat'))
+      const lon = num(c.req.query('lon'))
+      filling ??= fillCircles(Math.abs(lat) <= 90 ? lat : 50, Math.abs(lon) <= 180 ? lon : 10).finally(() => (filling = null))
+      // what is here already goes out at once; the very first visitor waits a moment for some of it
+      if (!circles.size) await Promise.race([filling, new Promise((r) => setTimeout(r, 4000))])
+      const w = world()
+      if (w) return c.json({ ...w, sent: Date.now() / 1000 }, 200, { 'Cache-Control': 'no-store' })
+    }
     const old = feeds.any('global')
     if (old) return c.json({ ...old.value, sent: Date.now() / 1000 }, 200, { 'Cache-Control': 'no-store' })
     return c.json({ error: (e as Error).message }, 503)
@@ -249,6 +339,7 @@ app.get('/track', async (c) => {
   const s = sources.tracks
   try {
     const { value, at } = await tracks.get(hex, TRACK_TTL, async () => {
+      if (!KEYLESS) throw new SourceError('tracks come from OpenSky, which is turned off here')
       if (s.backoff.resting()) throw new SourceError(`resting: ${s.backoff.lastError}`)
       if (!s.quota.has(1) || !(await s.gate.acquire(3000))) throw new SourceError('busy, try again shortly')
       s.quota.spend(1)
@@ -273,9 +364,21 @@ app.get('/notable', async (c) => {
   const s = sources.notable
   try {
     const { value, at } = await notables.get('all', NOTABLE_TTL, async () => {
+      const out: Record<string, Aircraft[]> = {}
+      if (FLYITALY) {
+        const fia = sources.flyitaly
+        for (const t of NOTABLE_TYPES) {
+          if (fia.backoff.resting() || !fia.quota.has(1) || !fia.minute.take()) break
+          fia.quota.spend(1)
+          const p = await attempt(fia.backoff, () => flyItalyType(t))
+          if (!p) break
+          out[t] = p.list.filter((a) => !a.onGround)
+        }
+        if (NOTABLE_TYPES.every((t) => out[t])) return { src: 'flyitaly' as const, types: out }
+      }
+      if (!KEYLESS) throw new SourceError('no source for the per-type lists right now')
       if (s.backoff.resting()) throw new SourceError(`resting: ${s.backoff.lastError}`)
       if (!s.quota.has(NOTABLE_TYPES.length)) throw new SourceError('daily allowance used')
-      const out: Record<string, Aircraft[]> = {}
       for (const t of NOTABLE_TYPES) {
         if (!(await s.gate.acquire(15_000))) throw new SourceError('busy, try again shortly')
         s.quota.spend(1)
@@ -287,12 +390,12 @@ app.get('/notable', async (c) => {
           throw e
         }
       }
-      return out
+      return { src: 'adsb.lol' as const, types: out }
     })
-    return c.json({ at: at / 1000, types: value }, 200, { 'Cache-Control': 'public, max-age=300' })
+    return c.json({ at: at / 1000, ...value }, 200, { 'Cache-Control': 'public, max-age=300' })
   } catch (e) {
     const old = notables.any('all')
-    if (old) return c.json({ at: old.at / 1000, types: old.value })
+    if (old) return c.json({ at: old.at / 1000, ...old.value })
     return c.json({ error: (e as Error).message }, 503)
   }
 })
@@ -300,16 +403,18 @@ app.get('/notable', async (c) => {
 app.get('/status', (c) => {
   const s = sources
   const rest = (b: Backoff) => (b.resting() ? { restingS: Math.ceil(b.restsFor() / 1000), lastError: b.lastError } : { up: true })
-  const global = feeds.any('global')
+  const off = { off: true }
+  const global = feeds.any('global')?.value ?? world()
   return c.json({
     sources: {
-      'adsb.fi': rest(s['adsb.fi'].backoff),
-      'adsb.lol': { ...rest(s['adsb.lol'].backoff), leftToday: s['adsb.lol'].quota.left() },
-      opensky: { ...rest(s.opensky.backoff), creditsLeftToday: s.opensky.quota.left(), account: openSkyAccount() },
+      flyitaly: FLYITALY ? { ...rest(s.flyitaly.backoff), leftToday: s.flyitaly.quota.left() } : off,
+      'adsb.fi': KEYLESS ? rest(s['adsb.fi'].backoff) : off,
+      'adsb.lol': KEYLESS ? { ...rest(s['adsb.lol'].backoff), leftToday: s['adsb.lol'].quota.left() } : off,
+      opensky: KEYLESS ? { ...rest(s.opensky.backoff), creditsLeftToday: s.opensky.quota.left(), account: openSkyAccount() } : off,
       aviationweather: rest(s.aviationweather.backoff),
-      tracks: { ...rest(s.tracks.backoff), leftToday: s.tracks.quota.left() },
-      notable: { ...rest(s.notable.backoff), leftToday: s.notable.quota.left() },
+      tracks: KEYLESS ? { ...rest(s.tracks.backoff), leftToday: s.tracks.quota.left() } : off,
+      notable: KEYLESS ? { ...rest(s.notable.backoff), leftToday: s.notable.quota.left() } : off,
     },
-    global: global ? { ageS: Math.round(Date.now() / 1000 - global.value.t), aircraft: global.value.n } : null,
+    global: global ? { ageS: Math.round(Date.now() / 1000 - global.t), aircraft: global.n } : null,
   })
 })

@@ -16,7 +16,7 @@ import { ToTop } from './ToTop'
 /*
  * Alerts: emergency squawks now and this session (from everything Stratum has loaded, watched in the
  * feed worker), the highest and the fastest aircraft, and the rare and very large types in the air
- * worldwide (adsb.lol's per-type lists through the proxy, a quarter of an hour fresh).
+ * worldwide (the per-type lists of FlyItalyADSB or adsb.lol through the proxy, a quarter of an hour fresh).
  */
 
 const REFRESH_MS = 10_000
@@ -25,6 +25,7 @@ const NOTABLE_MS = 300_000
 /** the proxy's answer: aircraft of each watched type, in the air */
 interface Notable {
   at: number
+  src: 'flyitaly' | 'adsb.lol'
   types: Record<string, NotableAircraft[]>
 }
 interface NotableAircraft {
@@ -306,7 +307,7 @@ function Rare({ notable, airlineName }: { notable: Notable | null | undefined; a
     <section className="apanel board board--sticky alrt__rare">
       <h2 className="card__sec label">
         Rare and very large aircraft in the air
-        <span className="card__sec-end">{notable ? `adsb.lol network · list from ${age(Date.now() / 1000 - notable.at)} ago` : ''}</span>
+        <span className="card__sec-end">{notable ? `${notable.src === 'flyitaly' ? 'FlyItalyADSB' : 'adsb.lol'} network · list from ${age(Date.now() / 1000 - notable.at)} ago` : ''}</span>
       </h2>
       {notable === undefined ? (
         <p className="board__empty label">Asking for the lists…</p>

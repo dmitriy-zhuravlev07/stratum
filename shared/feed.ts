@@ -9,7 +9,7 @@
  * with. A missing value is null.
  */
 
-export type SourceId = 'adsb.fi' | 'adsb.lol' | 'opensky' | 'snapshot'
+export type SourceId = 'flyitaly' | 'adsb.fi' | 'adsb.lol' | 'opensky' | 'snapshot'
 
 /** One aircraft, normalised. Units: degrees, feet, knots, feet per minute, seconds. */
 export interface Aircraft {
@@ -42,6 +42,8 @@ export interface Feed {
   t: number
   /** when the proxy sent it (epoch s); with `t` the client knows how old the picture is */
   sent: number
+  /** the world put together from circles, with some still missing: ask again soon */
+  partial?: boolean
   n: number
   hex: string[]
   cs: string[]

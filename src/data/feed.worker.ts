@@ -49,6 +49,7 @@ declare const self: DedicatedWorkerGlobalScope
 
 const AREA_EVERY = 5_000
 const GLOBAL_EVERY = 60_000 // the proxy caches the world for minutes; this only picks up new pictures
+const PARTIAL_EVERY = 15_000 // while the proxy is still putting the world together
 const SNAPSHOT_AFTER = 3_000 // no live aircraft by then: show the snapshot while the sources still try
 const AREA_MAX_NM = 250
 const AREA_USEFUL_NM = 3000 // beyond this the view is most of the globe and one 250 nm area adds little
@@ -99,7 +100,7 @@ function entries(f: Feed, rebase = false): { list: Entry[]; status: LayerStatus 
   }))
   return {
     list,
-    status: { src: f.src, ageS: pictureAge, at: recv, aircraft: f.n },
+    status: { src: f.src, ageS: pictureAge, at: recv, aircraft: f.n, partial: f.partial },
   }
 }
 
@@ -241,13 +242,14 @@ function loadWorld() {
 async function fetchWorld() {
   world.lastTry = Date.now()
   try {
-    const { list, status } = entries(await getFeed(`${API}/api/global`))
+    const { list, status } = entries(await getFeed(`${API}/api/global${view ? `?lat=${view.lat.toFixed(1)}&lon=${view.lon.toFixed(1)}` : ''}`))
     fillIn(list)
     world.entries = list
     record(list)
     world.status = status
     world.error = null
-    sample()
+    // a point of the session's curve only from a whole world, or it would climb as the parts come in
+    if (!status.partial) sample()
   } catch (e) {
     world.error = (e as Error).message
   }
@@ -814,7 +816,8 @@ async function tick() {
       if (wantsArea() && Date.now() - area.lastTry >= AREA_EVERY) jobs.push(loadArea())
       // the world layer is kept loaded even zoomed in (less often): the counts, search and the
       // selected aircraft rely on it, and zooming out then shows the world at once
-      if (Date.now() - world.lastTry >= (needsWorld() ? GLOBAL_EVERY : GLOBAL_EVERY * 3)) jobs.push(loadWorld())
+      const worldEvery = world.status?.partial ? PARTIAL_EVERY : needsWorld() ? GLOBAL_EVERY : GLOBAL_EVERY * 3
+      if (Date.now() - world.lastTry >= worldEvery) jobs.push(loadWorld())
       if (jobs.length) {
         const nothing = () => !area.entries.length && !world.entries.length
         const loaded = Promise.all(jobs).then(() => true)

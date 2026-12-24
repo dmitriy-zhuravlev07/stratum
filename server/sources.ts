@@ -137,6 +137,29 @@ export async function adsbLol({ lat, lon, nm }: Circle): Promise<Picture> {
   return readsbPicture('adsb.lol', json)
 }
 
+/*
+ * FlyItalyADSB: the readsb format again, with a free key (https://flyitalyadsb.com/data/api/). Its
+ * limits go by the key, not the address, so it also answers from hosts whose address is shared with
+ * others, as on Cloudflare. The free plan: 30 requests a minute, 300,000 a month, 500 km around a point.
+ * The data is CC BY-SA 4.0 and has to be credited where it is shown.
+ */
+export const FLYITALY_MAX_NM = 269 // 500 km, rounded down
+
+export const flyItalyKey = () => Boolean(process.env.FLYITALYADSB_API_KEY)
+
+const flyItalyJson = (path: string) =>
+  getJson(`https://api.flyitalyadsb.com/v2/${path}?fields=light,type,alt_geom`, { 'X-Api-Key': process.env.FLYITALYADSB_API_KEY! })
+
+export async function flyItaly({ lat, lon, nm }: Circle): Promise<Picture> {
+  const km = Math.min(500, Math.round(nm * 1.852))
+  return readsbPicture('flyitaly', await flyItalyJson(`lat/${fixed(lat)}/lon/${fixed(lon)}/dist/${km}`))
+}
+
+/** every aircraft of one ICAO type, worldwide */
+export async function flyItalyType(type: string): Promise<Picture> {
+  return readsbPicture('flyitaly', await flyItalyJson(`type/${encodeURIComponent(type)}`))
+}
+
 /* ---------------- OpenSky: state vectors ---------------- */
 
 type StateVector = [

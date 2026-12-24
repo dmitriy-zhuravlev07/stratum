@@ -8,7 +8,7 @@ import { Num } from './ui/Num'
 
 /* What sits on the map's edges: the data status and legend bottom-left, the controls bottom-right. */
 
-const SOURCE: Record<string, string> = { 'adsb.fi': 'adsb.fi', 'adsb.lol': 'adsb.lol', opensky: 'OpenSky', snapshot: 'snapshot' }
+const SOURCE: Record<string, string> = { flyitaly: 'FlyItalyADSB', 'adsb.fi': 'adsb.fi', 'adsb.lol': 'adsb.lol', opensky: 'OpenSky', snapshot: 'snapshot' }
 
 /** re-render once a second, for "4 s ago" */
 function useTick() {
@@ -59,6 +59,13 @@ export function StatusBar() {
         )}
         <span className={count ? 'statusbar__dim' : ''}>{d.text}</span>
         {d.detail && <span className="statusbar__dim num">· {d.detail}</span>}
+        {/* its licence asks for a credit where the data is seen */}
+        {[status?.area?.src, status?.global?.src].includes('flyitaly') && status?.mode !== 'snapshot' && (
+          <a className="statusbar__dim statusbar__credit" href="https://flyitalyadsb.com" target="_blank" rel="noopener noreferrer" title="Flight data: FlyItalyADSB (flyitalyadsb.com), CC BY-SA 4.0">
+            <span>FlyItalyADSB</span>
+            <span>CC BY-SA 4.0</span>
+          </a>
+        )}
       </div>
       <span className="statusbar__sep" />
       <div className="legend" aria-label="Altitude legend: lighter is higher">

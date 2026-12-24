@@ -12,6 +12,7 @@
   },
   "durable_objects": { "bindings": [{ "name": "PROXY", "class_name": "Proxy" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Proxy"] }],
-  // OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET are secrets: set them in the dashboard, not here
-  "vars": { "TRUST_PROXY": "1" }
+  // FLYITALYADSB_API_KEY is a secret: set it in the dashboard (Settings > Variables and Secrets), not here.
+  // adsb.fi, adsb.lol and OpenSky do not answer Cloudflare's shared addresses, so they are off.
+  "vars": { "TRUST_PROXY": "1", "KEYLESS_SOURCES": "0" }
 }

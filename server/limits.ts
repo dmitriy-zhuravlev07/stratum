@@ -22,6 +22,22 @@ export class Gate {
   }
 }
 
+/** At most `limit` requests in any 60 s, however they bunch up: for sources that count by the minute. */
+export class PerMinute {
+  private taken: number[] = []
+  readonly limit: number
+  constructor(limit: number) {
+    this.limit = limit
+  }
+  /** takes a slot if more than `keep` are free; `keep` leaves room for requests that matter more */
+  take(keep = 0, now = Date.now()) {
+    this.taken = this.taken.filter((t) => now - t < 60_000)
+    if (this.limit - this.taken.length <= keep) return false
+    this.taken.push(now)
+    return true
+  }
+}
+
 /** A daily allowance that resets at 00:00 UTC. */
 export class DailyQuota {
   private day = ''

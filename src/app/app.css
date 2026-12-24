@@ -708,6 +708,11 @@ div.menu__row--static:hover {
   color: var(--ink-3);
 }
 
+/* the name is already in the detail beside it, except on a phone */
+.statusbar__credit > :first-child {
+  display: none;
+}
+
 .statusbar__sep {
   width: 1px;
   height: 16px;
@@ -3424,6 +3429,23 @@ button.rank__row:hover .rank__bar::after {
   .statusbar__sep,
   .legend,
   .statusbar__live > .statusbar__dim + .statusbar__dim {
+    display: none;
+  }
+
+  /* the credit stays, as the name the hidden part had: the licence has no room here */
+  .statusbar__live > .statusbar__dim + .statusbar__dim.statusbar__credit {
+    display: inline;
+  }
+
+  .statusbar__live:has(> .statusbar__credit) > .num:not(.statusbar__dim) + .statusbar__dim {
+    display: none;
+  }
+
+  .statusbar__credit > :first-child {
+    display: inline;
+  }
+
+  .statusbar__credit > :last-child {
     display: none;
   }
 

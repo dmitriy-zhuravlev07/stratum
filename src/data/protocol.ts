@@ -166,6 +166,8 @@ export interface LayerStatus {
   /** when it arrived (epoch s) */
   at: number
   aircraft: number
+  /** the world with parts still missing (see Feed) */
+  partial?: boolean
 }
 
 /** development only: sources that never answer (and no snapshot), or answer with old pictures */

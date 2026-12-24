@@ -50,7 +50,7 @@ export function Notices() {
       useApp.setState({ emergencies: now.length })
       // notices only for live data, and only once the whole world has been seen: before that a
       // squawk "appearing" is just the picture filling in
-      if (status.global && status.mode !== 'snapshot') {
+      if (status.global && !status.global.partial && status.mode !== 'snapshot') {
         if (!known.current) known.current = new Set(now.map((a) => a.hex))
         else {
           const fresh = now.filter((a) => !known.current!.has(a.hex) && !a.onGround)

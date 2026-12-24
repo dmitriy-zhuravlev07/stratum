@@ -127,6 +127,8 @@ All of them are optional. See [`.env.example`](.env.example).
 |---|---|---|
 | `PORT` | proxy | Port of the standalone proxy (default `8787`) |
 | `ALLOWED_ORIGIN` | proxy | The site allowed to call the proxy (CORS); any origin by default |
+| `FLYITALYADSB_API_KEY` | proxy | A free [FlyItalyADSB](https://flyitalyadsb.com/data/api/) key: asked first when set, and needed on hosts with shared addresses |
+| `KEYLESS_SOURCES` | proxy | `0` leaves out adsb.fi, adsb.lol and OpenSky, which limit or refuse some hosts by address |
 | `OPENSKY_CLIENT_ID`, `OPENSKY_CLIENT_SECRET` | proxy | A free OpenSky account: ten times the allowance, and the world layer every 90 s instead of every 10 min |
 | `RATE_LIMIT_PER_MIN` | proxy | Requests per visitor per minute before `429` (default `120`) |
 | `TRUST_PROXY` | proxy | `1` behind a reverse proxy, to read the visitor's address from `X-Forwarded-For` |
@@ -152,7 +154,7 @@ Stratum has two parts.
 
 If the site and the proxy share an origin (the proxy behind `/api`), leave `VITE_API_BASE` empty.
 
-**Cloudflare Workers** hosts both parts on one address: [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` and runs the proxy at `/api` in a single Durable Object. The build command is `npm run build`, the deploy command `npx wrangler deploy`. Set `SITE_URL` as a build variable, and the OpenSky credentials, if any, as secrets.
+**Cloudflare Workers** hosts both parts on one address: [`wrangler.jsonc`](wrangler.jsonc) serves `dist/` and runs the proxy at `/api` in a single Durable Object. The build command is `npm run build`, the deploy command `npx wrangler deploy`. Set `SITE_URL` as a build variable. Live data there needs `FLYITALYADSB_API_KEY`, set as a secret: the other networks do not answer Cloudflare's shared addresses.
 
 OpenSky requires a written license for operational use of its REST API. [OpenSky data terms](https://opensky-network.org/about/terms-of-use)
 
@@ -172,6 +174,7 @@ stratum/
 ├── server/
 │   ├── app.ts              # Hono routes: /api/area, global, metar, taf, track, notable, status
 │   ├── sources.ts          # adsb.fi, adsb.lol, OpenSky (with optional OAuth), aviationweather.gov
+│   ├── world.ts            # the circles the world layer is put together from
 │   ├── limits.ts           # cache, pacing gate, daily quotas, backoff, per-visitor limit
 │   ├── node.ts             # standalone entry
 │   └── worker.ts           # Cloudflare Workers entry
@@ -216,6 +219,7 @@ Current evergreen browsers (Chrome, Edge, Firefox and Safari) on desktop and mob
 
 | Source | Used for | Terms |
 |---|---|---|
+| [FlyItalyADSB](https://flyitalyadsb.com) | With a key: positions around the camera, the world layer from circles, rare-type lists | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [adsb.fi](https://adsb.fi) | Positions around the camera | Open data API |
 | [adsb.lol](https://adsb.lol) | Fallback positions, rare-type lists and the recorded snapshot | ODbL 1.0 |
 | [OpenSky Network](https://opensky-network.org) | The world layer, tracks | [Data terms](https://opensky-network.org/about/terms-of-use) |
