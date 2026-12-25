@@ -311,7 +311,7 @@ function Rare({ notable, airlineName }: { notable: Notable | null | undefined; a
 
   return (
     <section className="apanel board board--sticky alrt__rare">
-      <h2 className="card__sec label">
+      <h2 className="card__sec card__sec--stack label">
         Rare and very large aircraft in the air
         <span className="card__sec-end">{notable ? `${notable.src === 'flyitaly' ? 'FlyItalyADSB' : 'adsb.lol'} network · list from ${age(Date.now() / 1000 - notable.at)} ago` : ''}</span>
       </h2>

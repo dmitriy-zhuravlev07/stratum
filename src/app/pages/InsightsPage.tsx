@@ -9,6 +9,7 @@ import { cityOf, engine } from '../engine'
 import { ALT_COLORS } from '../Filters'
 import { Figure, useNow } from '../Panel'
 import { NO_DATA, useApp, useNoData } from '../store'
+import { SecEnd } from '../ui/kit'
 import { Num } from '../ui/Num'
 import { ToTop } from './ToTop'
 
@@ -321,7 +322,7 @@ function WorldDay({ hours }: { hours: number[] }) {
     <section className="apanel ins__session">
       <h2 className="card__sec label">
         In the air by time of day
-        <span className="card__sec-end">local time below each aircraft, now</span>
+        <SecEnd short="local time, now">local time below each aircraft, now</SecEnd>
       </h2>
       <Curve
         pts={pts}

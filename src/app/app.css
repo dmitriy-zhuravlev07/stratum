@@ -399,6 +399,11 @@ div.menu__row--static:hover {
   top: calc(var(--h-md) + 12px);
   right: 0;
   width: 300px;
+  /* a low screen (a phone on its side): the menu scrolls instead of running off the bottom */
+  max-height: calc(100dvh - 2 * var(--edge) - var(--header) - 4px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   transform-origin: top right;
 }
 
@@ -967,6 +972,10 @@ div.menu__row--static:hover {
   margin-left: auto;
   font-weight: var(--fw-regular);
   color: var(--ink-3);
+}
+
+.card__sec-short {
+  display: none;
 }
 
 /* emergency: the only red block in the interface */
@@ -3339,6 +3348,48 @@ button.rank__row:hover .rank__bar::after {
 
   .brand {
     margin-right: auto;
+  }
+
+  /* the menus line up with the header's right edge: hung from their own buttons, which stand
+     further left, they ran off the other side of the screen */
+  .header__end > .anchor {
+    position: static;
+  }
+
+  .header :is(.settings, .sections) {
+    top: calc(100% + 5px);
+    right: -1px;
+    max-width: calc(100% + 2px);
+  }
+
+  /* a section's heading keeps to one line, with a shorter word at its end */
+  .card__sec:has(> .card__sec-end) {
+    white-space: nowrap;
+  }
+
+  .card__sec-end {
+    white-space: normal;
+    text-align: right;
+  }
+
+  .card__sec-long {
+    display: none;
+  }
+
+  .card__sec-short {
+    display: inline;
+  }
+
+  /* a long heading: the word goes under it */
+  .card__sec--stack {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .card__sec--stack > .card__sec-end {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: left;
   }
 
   /* the search folds to its icon; opened, it covers the header */

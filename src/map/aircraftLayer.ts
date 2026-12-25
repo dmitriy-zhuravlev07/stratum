@@ -20,6 +20,12 @@ const HOVER_IN_MS = 160
 const HOVER_OUT_MS = 240
 const DOT_PX = 4 // dot diameter in css px
 
+const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+const glsl = (h: string) => `vec3(${hex(h).map((v) => v.toFixed(5)).join(', ')})`
+
+/** colours by altitude, lighter is higher; keep in step with --alt-0…4 in tokens.css */
+const ALT = ['#7e8084', '#999c9f', '#b4b8bb', '#d1d5d8', '#eff2f6'].map(glsl)
+
 const VS = (prelude: string, define: string) => `#version 300 es
 precision highp float;
 ${prelude}
@@ -35,7 +41,7 @@ uniform float u_time;
 uniform vec2 u_viewport;
 uniform float u_size;
 uniform float u_icon_size[6];
-uniform vec3 u_ramp[6];
+uniform vec3 u_ground;
 uniform vec3 u_highlight;
 uniform vec3 u_alert;
 uniform float u_icons;
@@ -59,13 +65,15 @@ vec2 toMercator(float lonRad, float latRad) {
   return vec2((lonRad + PI) / (2.0 * PI), (PI - log(tan(PI / 4.0 + latRad / 2.0))) / (2.0 * PI));
 }
 
+// constants, not a uniform array: with one, a phone drew what looks like its top band in the highlight,
+// the uniform declared after it
 vec3 altColor(float ft, float state) {
-  if (state == 1.0) return u_ramp[0];
-  if (ft < 5000.0) return u_ramp[1];
-  if (ft < 15000.0) return u_ramp[2];
-  if (ft < 25000.0) return u_ramp[3];
-  if (ft < 35000.0) return u_ramp[4];
-  return u_ramp[5];
+  vec3 c = ${ALT[0]};
+  c = mix(c, ${ALT[1]}, step(5000.0, ft));
+  c = mix(c, ${ALT[2]}, step(15000.0, ft));
+  c = mix(c, ${ALT[3]}, step(25000.0, ft));
+  c = mix(c, ${ALT[4]}, step(35000.0, ft));
+  return state == 1.0 ? u_ground : c;
 }
 
 // dead reckoning: where an aircraft is now, moving along its track since the fix (lon, lat radians)
@@ -140,8 +148,6 @@ void main() {
   if (a < 0.02) discard;
   fragColor = vec4(v_color * a, a); // premultiplied
 }`
-
-const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
 
 export class AircraftLayer implements CustomLayerInterface {
   readonly id: string
@@ -294,7 +300,7 @@ export class AircraftLayer implements CustomLayerInterface {
     const names = [
       'u_projection_matrix', 'u_projection_fallback_matrix', 'u_projection_tile_mercator_coords', 'u_projection_clipping_plane',
       'u_projection_tile_origin', 'u_projection_tile_origin_position', 'u_projection_transition',
-      'u_time', 'u_world', 'u_dot', 'u_dot_size', 'u_hover', 'u_zoom', 'u_viewport', 'u_size', 'u_icon_size', 'u_ramp', 'u_highlight', 'u_alert', 'u_icons', 'u_atlas',
+      'u_time', 'u_world', 'u_dot', 'u_dot_size', 'u_hover', 'u_zoom', 'u_viewport', 'u_size', 'u_icon_size', 'u_ground', 'u_highlight', 'u_alert', 'u_icons', 'u_atlas',
     ]
     const loc: Record<string, WebGLUniformLocation | null> = {}
     for (const n of names) loc[n] = gl.getUniformLocation(prog, n)
@@ -376,7 +382,7 @@ export class AircraftLayer implements CustomLayerInterface {
     gl.uniform1f(loc.u_dot, SILHOUETTE_ORDER.length)
     gl.uniform1f(loc.u_dot_size, DOT_PX * dpr)
     gl.uniform1f(loc.u_zoom, this.map.getZoom())
-    gl.uniform3fv(loc.u_ramp, [this.groundColor, '#7e8084', '#999c9f', '#b4b8bb', '#d1d5d8', '#eff2f6'].flatMap(hex))
+    gl.uniform3fv(loc.u_ground, hex(this.groundColor))
     gl.uniform3fv(loc.u_highlight, hex('#d8f05f'))
     gl.uniform3fv(loc.u_alert, hex('#ed4a49'))
     gl.uniform1f(loc.u_icons, SILHOUETTE_ORDER.length + 1)

@@ -10,7 +10,7 @@ import { cityOf, engine } from '../engine'
 import { Figure } from '../Panel'
 import { useApp, useNoData } from '../store'
 import { Check } from '../Filters'
-import { Icon, Popover, Segmented, useEdgeFadeRef } from '../ui/kit'
+import { Icon, Popover, SecEnd, Segmented, useEdgeFadeRef } from '../ui/kit'
 import { Ranked } from './InsightsPage'
 import { ToTop } from './ToTop'
 import { Back } from './Back'
@@ -359,7 +359,7 @@ function Flights({ air, typeOf, routeOf }: { air: Live[]; typeOf: (a: Live) => s
             </button>
           </span>
         ) : (
-          <span className="card__sec-end">routes as published, where they fit</span>
+          <SecEnd short="published routes">routes as published, where they fit</SecEnd>
         )}
       </h2>
       <div className="alpage__tools">

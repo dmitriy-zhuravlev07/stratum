@@ -173,6 +173,16 @@ export function Popover({
   )
 }
 
+/** the word at the end of a section's heading; a phone has room only for the short one */
+export function SecEnd({ short, children }: { short: ReactNode; children: ReactNode }) {
+  return (
+    <span className="card__sec-end">
+      <span className="card__sec-long">{children}</span>
+      <span className="card__sec-short">{short}</span>
+    </span>
+  )
+}
+
 /**
  * The rows of a popover or a list come in one after another, a few pixels up. Only the first
  * dozen: past that the wait would show. `only` limits it to rows not shown before (by data-k).

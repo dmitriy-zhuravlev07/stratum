@@ -5,7 +5,7 @@ import { BUSY_FT, BUSY_NM, type Busy } from '../../data/protocol'
 import type { Airport } from '../../map/context'
 import { cityOf, engine } from '../engine'
 import { NO_DATA, useApp, useNoData } from '../store'
-import { Icon, Segmented, useEdgeFadeRef } from '../ui/kit'
+import { Icon, SecEnd, Segmented, useEdgeFadeRef } from '../ui/kit'
 import { ToTop } from './ToTop'
 
 /*
@@ -86,9 +86,9 @@ function Busiest({ busy, byIcao, onOpen }: { busy: Busy[] | null; byIcao: Map<st
     <section className="apanel board apspage__busy">
       <h2 className="card__sec label">
         Busiest right now
-        <span className="card__sec-end">
+        <SecEnd short={<>aircraft within {BUSY_NM} nm</>}>
           aircraft within {BUSY_NM} nm, below {group(BUSY_FT)} ft above the field
-        </span>
+        </SecEnd>
       </h2>
       {!rows.length ? (
         <p className="board__empty label">{down ? NO_DATA : busy ? 'No traffic near the large airports in the current picture yet.' : 'Counting the traffic around each airport…'}</p>
@@ -227,7 +227,7 @@ function Catalogue({ all, onOpen, units }: { all: Airport[]; onOpen: (icao: stri
             </button>
           </span>
         ) : (
-          <span className="card__sec-end">the most important first, by size, scheduled service and runways</span>
+          <SecEnd short="most important first">the most important first, by size, scheduled service and runways</SecEnd>
         )}
       </h2>
       <div className="alpage__tools">
